@@ -94,12 +94,11 @@ certbridge_install_ask_optional_apps() {
   for opt_kind in $(optional_custom_app_kinds); do
     opt_label=$(app_cert_label "$opt_kind")
     if [ "$opt_kind" = "adguard" ]; then
-      if ! find_adguard_cert_by_role personal >/dev/null 2>&1 && \
-         ! find_adguard_cert_by_role intermediate >/dev/null 2>&1; then
-        log_debug "install: adguard not installed / no cert path"
+      if ! find_adguard_cert_by_role personal >/dev/null 2>&1; then
+        log_debug "install: adguard Personal not in user store"
         continue
       fi
-      live="adguard-dual"
+      live="adguard-user-store"
     else
       live=$(find_live_app_cert "$opt_kind") || {
         log_debug "install: $opt_kind not installed / no cert path"
@@ -115,18 +114,19 @@ certbridge_install_ask_optional_apps() {
       fi
       if [ "$opt_kind" = "adguard" ]; then
         if dual=$(adguard_install_dual_certs "$MODPATH/certs/custom" 0); then
-          echo "$dual" | grep -q '^system_file=' && \
-            ui_print "- AdGuard Personal → 系统自定义 $(echo "$dual" | awk -F= '$1=="system_file"{print $2; exit}')"
-          if echo "$dual" | grep -q '^user_file='; then
-            ui_print "- AdGuard Intermediate → 用户库 $(echo "$dual" | awk -F= '$1=="user_file"{print $2; exit}')"
-          elif echo "$dual" | grep -q '^user_unchanged='; then
-            ui_print "- AdGuard Intermediate：用户库已有"
-          elif echo "$dual" | grep -q '^user_skip='; then
-            ui_print "! AdGuard Intermediate 未找到（Chrome 过滤可能不完整）"
+          if echo "$dual" | grep -q '^system_unchanged='; then
+            ui_print "- AdGuard Personal：系统自定义已有"
+          elif echo "$dual" | grep -q '^system_file='; then
+            ui_print "- AdGuard Personal（用户库）→ 系统自定义 $(echo "$dual" | awk -F= '$1=="system_file"{print $2; exit}')"
           fi
-          log_info "install: adguard dual ok ($dual)"
+          if echo "$dual" | grep -q '^user_unchanged='; then
+            ui_print "- AdGuard Intermediate：用户库已有（保持不进系统）"
+          elif echo "$dual" | grep -q '^user_skip='; then
+            ui_print "! 用户库未见 Intermediate，请在 AdGuard「安全证书」中安装"
+          fi
+          log_info "install: adguard promote ok ($dual)"
         else
-          ui_print "! AdGuard 双证安装失败，已跳过"
+          ui_print "! AdGuard Personal 提升失败（请先在 App 装到用户库），已跳过"
           log_error "install: adguard_install_dual_certs failed"
         fi
         continue

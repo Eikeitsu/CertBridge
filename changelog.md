@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **优化 AdGuard**：仅从用户库 `0f4ed297.*` 提升 Personal 到系统自定义；不代装 Intermediate；热挂载仍禁止 Intermediate 进系统
+
 ## v5.2.0
 
 > Reqable 近期的更新将增强模式列入了VIP功能，所以开启抓包会显示未知应用，此问题与证书桥模块无关

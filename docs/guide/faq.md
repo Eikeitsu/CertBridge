@@ -49,14 +49,14 @@
 
 ### AdGuard 提示证书异常 / Intermediate「Obsolete」？ {#adguard-intermediate}
 
-AdGuard 4.2+ 为 Chrome CT 使用**双证**：
+AdGuard 4.2+ 为 Chrome CT 使用**双证**（与官方 [adguardcert](https://github.com/AdguardTeam/adguardcert) 一致）：
 
 | 证书                | 正确位置     | 作用                                 |
 | ------------------- | ------------ | ------------------------------------ |
 | **Personal CA**     | 系统库       | 给不信任用户 CA 的 App 做 HTTPS 过滤 |
 | **Intermediate CA** | **仅用户库** | Chromium 走用户库短链，绕过系统根 CT |
 
-证书桥会**成对安装**：Personal → 系统自定义区；Intermediate → Android 用户库（`cacerts-added`）。手动往系统库拖 Intermediate 仍会拒绝。**即使用户证书热挂载（`hot_allow` / 挂用户区）开启，也不会把 Intermediate 提进系统信任库**——任何路径都会跳过。若自定义区已有 Intermediate，删除后重启，再跑一次 AdGuard 预设/同步即可。
+正确流程：先在 AdGuard「安全证书」把 **两张都装进用户信任库**，再用证书桥预设/同步（或官方模块）把 **Personal**（用户库 `0f4ed297.*`）提升到系统自定义区。Intermediate **须留在用户库**，由 App 安装；证书桥**不代装**、也不把它提进系统库（含热挂载 `hot_allow` / 用户区 / `all`）。若自定义区误进了 Intermediate，删除后重启，再在 AdGuard 装好用户库双证后同步一次。
 
 ### Reqable 抓包列表里全是「未知应用」？ {#reqable-unknown-app}
 

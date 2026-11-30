@@ -92,7 +92,7 @@ import_ca_into_dir() {
     echo "不是 CA 证书（缺少 CA:TRUE）" >&2
     return 1
   }
-  # AdGuard Intermediate 不得进系统库（官方双证：Personal→系统，Intermediate→用户库）
+  # AdGuard Intermediate 不得进系统库（官方：Personal 可进系统，Intermediate 留用户库）
   _ag_subj=$($openssl_cmd x509 $inform -in "$src" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')
   _ag_iss=$($openssl_cmd x509 $inform -in "$src" -noout -issuer -nameopt RFC2253 2>/dev/null | sed 's/^issuer=//')
   case "$fallback_name $_ag_subj $_ag_iss" in

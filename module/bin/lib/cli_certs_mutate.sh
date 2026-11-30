@@ -159,7 +159,7 @@ cmd_install_custom() {
         if ! adguard_allow_system_import "$raw" 2>/dev/null; then
           rm -f "$raw" "$normalized"
           echo "error=adguard_intermediate"
-          echo "hint=请用 AdGuard 预设/同步：Personal→系统，Intermediate→用户库；勿手动把 Intermediate 导入系统库"
+          echo "hint=请先在 AdGuard「安全证书」将 Intermediate 装到用户库；用预设/同步只提升 Personal 进系统，勿把 Intermediate 导入系统库"
           return 1
         fi
         ;;

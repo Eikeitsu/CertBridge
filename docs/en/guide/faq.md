@@ -49,14 +49,14 @@ Common on **Android 14+ (including 17)** when flashing from a manager with an is
 
 ### AdGuard shows certificate errors / Intermediate “Obsolete”? {#adguard-intermediate}
 
-AdGuard 4.2+ uses **two certificates** for Chrome CT:
+AdGuard 4.2+ uses **two certificates** for Chrome CT (same design as official [adguardcert](https://github.com/AdguardTeam/adguardcert)):
 
 | Certificate         | Correct location    | Role                                                        |
 | ------------------- | ------------------- | ----------------------------------------------------------- |
 | **Personal CA**     | System store        | HTTPS filtering for apps that reject user CAs               |
 | **Intermediate CA** | **User store only** | Chromium short path; avoids CT requirements on system roots |
 
-CertBridge installs them as a pair: Personal → system custom store; Intermediate → Android user store (`cacerts-added`). Dragging Intermediate into the system store is still rejected. **Even with user-cert hot mount (`hot_allow` / mount user store) enabled, Intermediate is never promoted into the system trust store**—every path skips it. If Intermediate is already under custom certs, delete it, reboot, then run the AdGuard preset/sync again.
+Correct flow: in AdGuard → Security certificates, install **both** into the **user** trust store first; then use CertBridge preset/sync (or the official module) to promote **Personal** only (`cacerts-added/0f4ed297.*`) into the system custom store. Intermediate must **stay in the user store** (installed by the app). CertBridge does **not** install Intermediate for you and never promotes it into the system trust store—including hot mount (`hot_allow` / user / `all`). If Intermediate was wrongly added under custom certs, delete it, reboot, install both via AdGuard into the user store, then sync again.
 
 ### Reqable shows every request as “Unknown app”? {#reqable-unknown-app}
 

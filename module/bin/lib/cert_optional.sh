@@ -9,10 +9,9 @@ sync_optional_custom_apps() {
   opt_miss=0
   for kind in $(optional_custom_app_kinds); do
     label=$(app_cert_label "$kind")
-    # AdGuard：Personal→系统自定义 + Intermediate→用户库
+    # AdGuard：用户库 Personal → 系统自定义（不代装 Intermediate）
     if [ "$kind" = "adguard" ]; then
-      if ! find_adguard_cert_by_role personal >/dev/null 2>&1 && \
-         ! find_adguard_cert_by_role intermediate >/dev/null 2>&1; then
+      if ! find_adguard_cert_by_role personal >/dev/null 2>&1; then
         echo "optional_adguard=miss"
         opt_miss=$((opt_miss + 1))
         continue
@@ -26,19 +25,17 @@ sync_optional_custom_apps() {
           echo "optional_adguard=import_failed"
           continue
         }
-        # 仅当实际新写入系统或用户库时算 updated
-        if echo "$dual" | grep -q '^user_file=' || \
-           (echo "$dual" | grep -q '^system_file=' && ! echo "$dual" | grep -q '^system_unchanged='); then
+        if echo "$dual" | grep -q '^system_file=' && ! echo "$dual" | grep -q '^system_unchanged='; then
           echo "optional_adguard=updated"
           opt_updated=$((opt_updated + 1))
-          log_info "sync: AdGuard dual certs installed"
+          log_info "sync: AdGuard Personal promoted from user store"
         else
           echo "optional_adguard=unchanged"
           opt_kept=$((opt_kept + 1))
         fi
         echo "$dual" | while IFS= read -r line; do
           case "$line" in
-            system_file=*|system_unchanged=*|user_file=*|user_unchanged=*|system_skip=*|user_skip=*)
+            system_file=*|system_unchanged=*|user_unchanged=*|user_skip=*|user_path=*|user_system_mount=*)
               echo "optional_adguard_${line}"
               ;;
           esac
@@ -87,7 +84,7 @@ sync_optional_custom_apps() {
 }
 
 # 按预设 kind 从现场路径导入一张自定义 CA（WebUI 一键）
-# AdGuard：双证（Personal→系统自定义，Intermediate→用户库）
+# AdGuard：用户库 Personal → 系统自定义（Intermediate 留用户库，由 App 安装）
 import_optional_app_preset() {
   kind="$1"
   case "$kind" in
@@ -118,7 +115,7 @@ import_optional_app_preset() {
       sync_magic_overlay "$MODDIR" >/dev/null 2>&1 || true
     fi
     release_write_lock
-    log_info "preset: AdGuard dual certs installed"
+    log_info "preset: AdGuard Personal promoted from user store"
     echo "$dual"
     echo "kind=adguard"
     [ -n "$pending_line" ] && echo "$pending_line"

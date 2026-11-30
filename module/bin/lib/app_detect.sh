@@ -137,22 +137,10 @@ find_live_app_cert() {
         "/data/user/0/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
         "/data/data/com.reqable.android/files/certificate/reqable-ca.crt" \
         "/data/data/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
-        "/data/user_ce/0/com.reqable.android/files/certificate/reqable-ca.crt" \
-        "/data/user_ce/0/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
         "/data/user/0/com.reqable.android/files/certificate/reqable-root.crt" \
         "/data/user/0/com.reqable.android.pro/files/certificate/reqable-root.crt" \
         "/data/data/com.reqable.android/files/certificate/reqable-root.crt" \
         "/data/data/com.reqable.android.pro/files/certificate/reqable-root.crt" \
-        "/data/user_ce/0/com.reqable.android/files/certificate/reqable-root.crt" \
-        "/data/user_ce/0/com.reqable.android.pro/files/certificate/reqable-root.crt" \
-        "/data/user/0/com.reqable.android/files/reqable-ca.crt" \
-        "/data/user/0/com.reqable.android.pro/files/reqable-ca.crt" \
-        "/data/data/com.reqable.android/files/reqable-ca.crt" \
-        "/data/data/com.reqable.android.pro/files/reqable-ca.crt" \
-        "/data/user/0/com.reqable.android/files/reqable-root.crt" \
-        "/data/user/0/com.reqable.android.pro/files/reqable-root.crt" \
-        "/data/data/com.reqable.android/files/reqable-root.crt" \
-        "/data/data/com.reqable.android.pro/files/reqable-root.crt" \
         "/storage/emulated/0/Android/data/com.reqable.android/files/certificate/reqable-ca.crt" \
         "/storage/emulated/0/Android/data/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
         "/data/media/0/Android/data/com.reqable.android/files/certificate/reqable-ca.crt" \
@@ -200,8 +188,6 @@ find_live_app_cert() {
         "/data/user/0/com.wangyu.proxypin/files/ca.crt" \
         "/data/data/com.network.proxy/files/ca.crt" \
         "/data/data/com.wangyu.proxypin/files/ca.crt" \
-        "/data/user_ce/0/com.network.proxy/files/ca.crt" \
-        "/data/user_ce/0/com.wangyu.proxypin/files/ca.crt" \
         "/data/user/0/com.network.proxy/app_flutter/ca.crt" \
         "/data/user/0/com.wangyu.proxypin/app_flutter/ca.crt" \
         "/data/data/com.network.proxy/app_flutter/ca.crt" \
@@ -241,7 +227,7 @@ find_live_app_cert() {
         "/data/data/com.guoshi.httpcanary.premium/cache/HttpCanary.pem"
       ;;
     adguard)
-      # 默认返回 Personal（供系统库）；Intermediate 用 find_adguard_cert_by_role
+      # adguardcert：仅从用户库取 Personal（hash 0f4ed297）
       find_adguard_cert_by_role personal
       ;;
     charles)
@@ -290,40 +276,42 @@ app_cert_label() {
   esac
 }
 
-# 枚举 AdGuard 相关证书候选路径（App 私有目录 + 已装用户库）
-_adguard_cert_candidate_paths() {
-  for path in \
-    "/data/user/0/com.adguard.android/files/ca.crt" \
-    "/data/user/0/com.adguard.android/files/certificate.crt" \
-    "/data/user/0/com.adguard.android/files/personal_ca.crt" \
-    "/data/user/0/com.adguard.android/files/intermediate_ca.crt" \
-    "/data/user/0/com.adguard.android.contentblocker/files/ca.crt" \
-    "/data/data/com.adguard.android/files/ca.crt" \
-    "/data/data/com.adguard.android/files/certificate.crt" \
-    "/data/user/0/com.network.adg/files/ca.crt" \
-    "/data/user/0/com.network.adg/files/certificate.crt" \
-    "/data/user/0/com.adg.catcher/files/ca.crt" \
-    "/data/data/com.network.adg/files/ca.crt"
-  do
-    echo "$path"
+# 官方 adguardcert：Personal subject hash 固定为 0f4ed297（CN=AdGuard Personal CA）
+# Intermediate 常见 hash 47ec1af8（CN=AdGuard Intermediate CA）；仅用于识别/禁挂系统，不代装
+ADGUARD_PERSONAL_HASH=0f4ed297
+ADGUARD_INTERMEDIATE_HASH=47ec1af8
+
+# 用户库中取某 hash 的最新一条（.N 最大），对齐 adguardcert 选证逻辑
+_adguard_user_store_latest_by_hash() {
+  ag_hash="$1"
+  [ -n "$ag_hash" ] || return 1
+  latest=""
+  latest_n=-1
+  for path in /data/misc/user/*/cacerts-added/"${ag_hash}".*; do
+    [ -f "$path" ] || continue
+    base=${path##*/}
+    n=${base##*.}
+    case "$n" in
+      '' | *[!0-9]*) continue ;;
+    esac
+    if [ "$n" -gt "$latest_n" ] 2>/dev/null; then
+      latest_n=$n
+      latest=$path
+    fi
   done
-  for dir in /data/user/0/com.adguard* /data/data/com.adguard* \
-    /data/user/0/*adg* /data/data/*adg*; do
-    [ -d "$dir" ] || continue
-    for path in \
-      "$dir/files/ca.crt" \
-      "$dir/files/certificate.crt" \
-      "$dir/files/personal_ca.crt" \
-      "$dir/files/intermediate_ca.crt" \
-      "$dir/cache/ca.pem"
-    do
-      echo "$path"
-    done
-  done
-  # 仅纳入 subject/issuer 含 AdGuard 的用户库项，避免误认其它交叉签名 CA
+  [ -n "$latest" ] || return 1
+  echo "$latest"
+}
+
+# 用户库中按 subject/issuer 名找 Intermediate（hash 非固定时的兜底）
+_adguard_user_store_find_intermediate_by_name() {
+  openssl_cmd=$(find_openssl 2>/dev/null) || return 1
   for path in /data/misc/user/*/cacerts-added/*; do
     [ -f "$path" ] || continue
-    openssl_cmd=$(find_openssl 2>/dev/null) || continue
+    base=${path##*/}
+    case "$base" in
+      "${ADGUARD_PERSONAL_HASH}".*) continue ;;
+    esac
     inform=""
     if $openssl_cmd x509 -inform DER -in "$path" -noout >/dev/null 2>&1; then
       inform="-inform DER"
@@ -334,33 +322,37 @@ _adguard_cert_candidate_paths() {
     fi
     blob=$($openssl_cmd x509 $inform -in "$path" -noout -subject -issuer -nameopt RFC2253 2>/dev/null) || continue
     case "$blob" in
-      *[Aa][Dd][Gg]uard*|*ADGuard*|*Adguard*) echo "$path" ;;
+      *[Aa][Dd][Gg]uard*|*ADGuard*|*Adguard*) ;;
+      *) continue ;;
+    esac
+    case "$blob" in
+      *[Ii]ntermediate*)
+        echo "$path"
+        return 0
+        ;;
     esac
   done
+  return 1
 }
 
-# 按角色查找 AdGuard CA：personal | intermediate
+# 按角色查找 AdGuard CA：仅扫用户信任库（不扫 App files/）
+# personal | intermediate
 find_adguard_cert_by_role() {
   want="$1"
   case "$want" in personal|intermediate) ;; *) return 1 ;; esac
-  _fallback=""
-  for path in $(_adguard_cert_candidate_paths); do
-    readable=$(ensure_readable_cert_file "$path" 2>/dev/null) || continue
-    role=$(classify_adguard_ca_file "$readable")
-    if [ "$role" = "$want" ]; then
-      echo "$readable"
-      return 0
-    fi
-    if [ "$want" = "personal" ] && [ "$role" = "unknown" ] && [ -z "$_fallback" ]; then
-      _fallback=$readable
-    fi
-  done
-  # Personal 允许回落未知自签；Intermediate 必须明确识别，避免误装
-  if [ "$want" = "personal" ] && [ -n "$_fallback" ]; then
-    echo "$_fallback"
+  if [ "$want" = "personal" ]; then
+    path=$(_adguard_user_store_latest_by_hash "$ADGUARD_PERSONAL_HASH" 2>/dev/null) || return 1
+    readable=$(ensure_readable_cert_file "$path" 2>/dev/null) || return 1
+    echo "$readable"
     return 0
   fi
-  return 1
+  path=$(_adguard_user_store_latest_by_hash "$ADGUARD_INTERMEDIATE_HASH" 2>/dev/null) || path=""
+  if [ -z "$path" ]; then
+    path=$(_adguard_user_store_find_intermediate_by_name 2>/dev/null) || return 1
+  fi
+  readable=$(ensure_readable_cert_file "$path" 2>/dev/null) || return 1
+  echo "$readable"
+  return 0
 }
 
 # AdGuard CA 角色（对齐官方 adguardcert / 双证设计）
@@ -373,6 +365,14 @@ classify_adguard_ca_file() {
   }
   base=${f##*/}
   case "$base" in
+    "${ADGUARD_PERSONAL_HASH}".* | "${ADGUARD_PERSONAL_HASH}")
+      echo personal
+      return 0
+      ;;
+    "${ADGUARD_INTERMEDIATE_HASH}".* | "${ADGUARD_INTERMEDIATE_HASH}")
+      echo intermediate
+      return 0
+      ;;
     *[Ii]ntermediate*)
       echo intermediate
       return 0
@@ -399,6 +399,13 @@ classify_adguard_ca_file() {
   issuer=$($openssl_cmd x509 $inform -in "$f" -noout -issuer -nameopt RFC2253 2>/dev/null | sed 's/^issuer=//')
   blob=$(printf '%s %s' "$subject" "$issuer")
   case "$blob" in
+    *[Aa][Dd][Gg]uard*|*ADGuard*|*Adguard*) ;;
+    *)
+      echo unknown
+      return 0
+      ;;
+  esac
+  case "$blob" in
     *[Ii]ntermediate*)
       echo intermediate
       return 0
@@ -420,13 +427,13 @@ classify_adguard_ca_file() {
   echo unknown
 }
 
-# 系统库导入前拦截 Intermediate（应写入用户库，见 install_ca_into_user_store）
+# 系统库导入前拦截 Intermediate（须留在用户库，由 AdGuard App 安装）
 # 成功（可导入系统）返回 0；拒绝返回 1 并在 stderr 写原因
 adguard_allow_system_import() {
   f="$1"
   case "$(classify_adguard_ca_file "$f")" in
     intermediate)
-      echo "AdGuard Intermediate CA 应写入用户库而非系统库" >&2
+      echo "AdGuard Intermediate CA 应留在用户库，勿导入系统库" >&2
       return 1
       ;;
   esac
@@ -452,69 +459,53 @@ _dir_has_same_cert() {
   return 1
 }
 
-# AdGuard 双证一次装齐：Personal→系统自定义；Intermediate→用户 cacerts-added
-# stdout：若干 key=value（ok / system_file / system_unchanged / user_file / …）
+# AdGuard：对齐官方 adguardcert——从用户库提升 Personal → 系统自定义
+# Intermediate 须已由 AdGuard 装进用户库；本模块不代装、不搬进系统
+# stdout：若干 key=value（ok / system_file / system_unchanged / user_* / …）
+# 保留函数名以兼容安装 / 同步 / 预设调用方
 adguard_install_dual_certs() {
   system_dir="${1:-$CUSTOM_DIR}"
-  uid="${2:-0}"
+  # $2 曾为 uid；现仅兼容占位，选证已扫全部 /data/misc/user/*/cacerts-added
   personal=$(find_adguard_cert_by_role personal 2>/dev/null) || personal=""
-  intermediate=$(find_adguard_cert_by_role intermediate 2>/dev/null) || intermediate=""
-  if [ -z "$personal" ] && [ -z "$intermediate" ]; then
+  if [ -z "$personal" ]; then
     echo "error=adguard_certs_not_found"
-    echo "hint=请先在 AdGuard「安全证书」中生成并导出 Personal / Intermediate"
+    echo "hint=请先在 AdGuard「安全证书」将 Personal CA（及 Intermediate）安装到系统用户信任库，再同步/预设"
     return 1
   fi
   if ! find_openssl >/dev/null 2>&1; then
     echo "error=openssl_unavailable"
     return 1
   fi
-  sys_name=""
-  user_name=""
-  if [ -n "$personal" ]; then
-    if ! adguard_allow_system_import "$personal" 2>/dev/null; then
-      echo "error=adguard_personal_invalid"
+  if ! adguard_allow_system_import "$personal" 2>/dev/null; then
+    echo "error=adguard_personal_invalid"
+    echo "path=$personal"
+    return 1
+  fi
+  # 与官方模块一致：清掉「禁用」标记，避免应用仍拒绝
+  rm -f /data/misc/user/*/cacerts-removed/"${ADGUARD_PERSONAL_HASH}".* 2>/dev/null
+  mkdir -p "$system_dir" 2>/dev/null
+  if existing=$(_dir_has_same_cert "$personal" "$system_dir" 2>/dev/null); then
+    echo "system_unchanged=1"
+    echo "system_file=$existing"
+    echo "system_path=$personal"
+  else
+    sys_name=$(import_ca_into_dir "$personal" "$system_dir" "ADGuard Personal CA") || {
+      echo "error=system_import_failed"
       echo "path=$personal"
       return 1
-    fi
-    mkdir -p "$system_dir" 2>/dev/null
-    if existing=$(_dir_has_same_cert "$personal" "$system_dir" 2>/dev/null); then
-      sys_name=$existing
-      echo "system_unchanged=1"
-      echo "system_file=$sys_name"
-      echo "system_path=$personal"
-    else
-      sys_name=$(import_ca_into_dir "$personal" "$system_dir" "ADGuard Personal CA") || {
-        echo "error=system_import_failed"
-        echo "path=$personal"
-        return 1
-      }
-      echo "system_file=$sys_name"
-      echo "system_path=$personal"
-    fi
-  else
-    echo "system_skip=1"
-    echo "hint_system=未找到 Personal CA，系统库未写入"
+    }
+    echo "system_file=$sys_name"
+    echo "system_path=$personal"
   fi
+  intermediate=$(find_adguard_cert_by_role intermediate 2>/dev/null) || intermediate=""
   if [ -n "$intermediate" ]; then
-    if user_store_has_same_cert "$intermediate" "$uid" 2>/dev/null; then
-      echo "user_unchanged=1"
-      echo "user_path=$intermediate"
-    else
-      user_name=$(install_ca_into_user_store "$intermediate" "$uid") || {
-        echo "error=user_import_failed"
-        echo "path=$intermediate"
-        [ -n "$sys_name" ] && echo "system_file=$sys_name"
-        return 1
-      }
-      echo "user_file=$user_name"
-      echo "user_path=$intermediate"
-    fi
-    # 登记拒绝表：热挂载 user/all 也绝不能把它提进系统库
     user_ca_record_system_mount_deny "$intermediate" 2>/dev/null || true
+    echo "user_unchanged=1"
+    echo "user_path=$intermediate"
     echo "user_system_mount=forbid"
   else
     echo "user_skip=1"
-    echo "hint_user=未找到 Intermediate CA；Chrome 过滤可能仍需在 AdGuard 内安装到用户库"
+    echo "hint_user=用户库未见 Intermediate；请在 AdGuard「安全证书」中安装，否则 Chrome 等可能仍受 CT 影响"
   fi
   echo "ok=1"
   return 0

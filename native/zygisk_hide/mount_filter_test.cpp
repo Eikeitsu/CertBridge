@@ -92,7 +92,7 @@ static void test_whitelist_mode() {
   cb_hide::host_test_set_filter_state(cb_hide::FilterMode::Whitelist, {}, {"com.example.app"});
   expect(!cb_hide::should_filter_process("com.example.app"), "wl hit: skip");
   expect(cb_hide::should_filter_process("tv.danmaku.bili"), "wl miss: filter");
-  expect(!cb_hide::should_filter_process("com.proxy.pin"), "capture exempt");
+  expect(!cb_hide::should_filter_process("com.network.proxy"), "capture exempt");
 }
 
 int main() {

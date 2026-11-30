@@ -108,8 +108,6 @@ bind_package_soft() {
 # 抓包 App 包名（强注开关 force_bind_capture=1 时使用）
 capture_force_bind_packages() {
   echo "com.reqable.android"
-  echo "com.reqable.android.pro"
-  echo "com.wangyu.proxypin"
   echo "com.network.proxy"
 }
 

@@ -130,96 +130,56 @@ find_live_app_cert() {
   _APP_CERT_TRY_INIT_NS="$try_init_ns"
   case "$kind" in
     reqable)
-      # 固定候选：旧 reqable-root.crt + 新版 reqable-ca.crt；
-      # 含 /data/data、user_ce、外置 Android/data，以及有无 certificate/ 子目录
+      # 官方包名仅 com.reqable.android；新 reqable-ca.crt / 旧 reqable-root.crt
+      # user/0、data/data、外置 Android/data
       if path=$(_app_cert_first_existing \
         "/data/user/0/com.reqable.android/files/certificate/reqable-ca.crt" \
-        "/data/user/0/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
         "/data/data/com.reqable.android/files/certificate/reqable-ca.crt" \
-        "/data/data/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
-        "/data/user/0/com.reqable.android/files/certificate/reqable-root.crt" \
-        "/data/user/0/com.reqable.android.pro/files/certificate/reqable-root.crt" \
-        "/data/data/com.reqable.android/files/certificate/reqable-root.crt" \
-        "/data/data/com.reqable.android.pro/files/certificate/reqable-root.crt" \
         "/storage/emulated/0/Android/data/com.reqable.android/files/certificate/reqable-ca.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
-        "/data/media/0/Android/data/com.reqable.android/files/certificate/reqable-ca.crt" \
-        "/data/media/0/Android/data/com.reqable.android.pro/files/certificate/reqable-ca.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android/files/certificate/reqable-root.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android.pro/files/certificate/reqable-root.crt" \
-        "/data/media/0/Android/data/com.reqable.android/files/certificate/reqable-root.crt" \
-        "/data/media/0/Android/data/com.reqable.android.pro/files/certificate/reqable-root.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android/files/reqable-ca.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android.pro/files/reqable-ca.crt" \
-        "/data/media/0/Android/data/com.reqable.android/files/reqable-ca.crt" \
-        "/data/media/0/Android/data/com.reqable.android.pro/files/reqable-ca.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android/files/reqable-root.crt" \
-        "/storage/emulated/0/Android/data/com.reqable.android.pro/files/reqable-root.crt" \
-        "/data/media/0/Android/data/com.reqable.android/files/reqable-root.crt" \
-        "/data/media/0/Android/data/com.reqable.android.pro/files/reqable-root.crt"); then
+        "/data/user/0/com.reqable.android/files/certificate/reqable-root.crt" \
+        "/data/data/com.reqable.android/files/certificate/reqable-root.crt" \
+        "/storage/emulated/0/Android/data/com.reqable.android/files/certificate/reqable-root.crt"); then
         echo "$path"
         return 0
       fi
-      # 管理器隔离 ns：经运行中的 Reqable 进程视图读取
       if path=$(_app_cert_via_pkg_proc com.reqable.android \
-          "files/certificate/reqable-ca.crt" "files/certificate/reqable-root.crt" \
-          "files/reqable-ca.crt" "files/reqable-root.crt") || \
-         path=$(_app_cert_via_pkg_proc com.reqable.android.pro \
-          "files/certificate/reqable-ca.crt" "files/certificate/reqable-root.crt" \
-          "files/reqable-ca.crt" "files/reqable-root.crt"); then
+          "files/certificate/reqable-ca.crt" "files/certificate/reqable-root.crt"); then
         echo "$path"
         return 0
       fi
-      # 浅层按文件名搜索（路径再变也能捡到）
-      for _pkg in com.reqable.android com.reqable.android.pro; do
-        # shellcheck disable=SC2046
-        if path=$(_app_cert_find_named reqable-ca.crt $(_app_cert_pkg_roots "$_pkg")) || \
-           path=$(_app_cert_find_named reqable-root.crt $(_app_cert_pkg_roots "$_pkg")); then
-          echo "$path"
-          return 0
-        fi
-      done
+      # shellcheck disable=SC2046
+      if path=$(_app_cert_find_named reqable-ca.crt $(_app_cert_pkg_roots com.reqable.android)) || \
+         path=$(_app_cert_find_named reqable-root.crt $(_app_cert_pkg_roots com.reqable.android)); then
+        echo "$path"
+        return 0
+      fi
       return 1
       ;;
     proxypin)
-      # Flutter getApplicationSupportDirectory：files/ 或历史 app_flutter/
+      # 官方包名仅 com.network.proxy；files/ca.crt + 旧 app_flutter/
+      # user/0、data/data、外置 Android/data、Download 导出
       if path=$(_app_cert_first_existing \
         "/data/user/0/com.network.proxy/files/ca.crt" \
-        "/data/user/0/com.wangyu.proxypin/files/ca.crt" \
         "/data/data/com.network.proxy/files/ca.crt" \
-        "/data/data/com.wangyu.proxypin/files/ca.crt" \
-        "/data/user/0/com.network.proxy/app_flutter/ca.crt" \
-        "/data/user/0/com.wangyu.proxypin/app_flutter/ca.crt" \
-        "/data/data/com.network.proxy/app_flutter/ca.crt" \
-        "/data/data/com.wangyu.proxypin/app_flutter/ca.crt" \
         "/storage/emulated/0/Android/data/com.network.proxy/files/ca.crt" \
-        "/storage/emulated/0/Android/data/com.wangyu.proxypin/files/ca.crt" \
-        "/data/media/0/Android/data/com.network.proxy/files/ca.crt" \
-        "/data/media/0/Android/data/com.wangyu.proxypin/files/ca.crt" \
+        "/data/user/0/com.network.proxy/app_flutter/ca.crt" \
+        "/data/data/com.network.proxy/app_flutter/ca.crt" \
+        "/storage/emulated/0/Android/data/com.network.proxy/app_flutter/ca.crt" \
         "/storage/emulated/0/Download/ProxyPinCA.crt" \
-        "/storage/emulated/0/Download/ProxyPinCA.pem" \
-        "/data/media/0/Download/ProxyPinCA.crt" \
-        "/sdcard/Download/ProxyPinCA.crt"); then
+        "/storage/emulated/0/Download/ProxyPinCA.pem"); then
         echo "$path"
         return 0
       fi
       if path=$(_app_cert_via_pkg_proc com.network.proxy \
-          "files/ca.crt" "app_flutter/ca.crt") || \
-         path=$(_app_cert_via_pkg_proc com.wangyu.proxypin \
           "files/ca.crt" "app_flutter/ca.crt"); then
         echo "$path"
         return 0
       fi
-      for _pkg in com.network.proxy com.wangyu.proxypin; do
-        # shellcheck disable=SC2046
-        if path=$(_app_cert_find_named ca.crt $(_app_cert_pkg_roots "$_pkg")); then
-          echo "$path"
-          return 0
-        fi
-      done
-      return 1
+      # shellcheck disable=SC2046
+      _app_cert_find_named ca.crt $(_app_cert_pkg_roots com.network.proxy)
       ;;
     httpcanary)
+      # cache/HttpCanary.pem；free + premium；user/0 与 data/data 都留
       _app_cert_first_existing \
         "/data/user/0/com.guoshi.httpcanary/cache/HttpCanary.pem" \
         "/data/user/0/com.guoshi.httpcanary.premium/cache/HttpCanary.pem" \
@@ -231,33 +191,32 @@ find_live_app_cert() {
       find_adguard_cert_by_role personal
       ;;
     charles)
+      # 桌面导出到 Download 的常见文件名
       _app_cert_first_existing \
         "/storage/emulated/0/Download/charles-ssl-proxying-certificate.pem" \
-        "/storage/emulated/0/Download/charles-proxy-ssl-proxying-certificate.pem" \
-        "/data/media/0/Download/charles-ssl-proxying-certificate.pem" \
-        "/sdcard/Download/charles-ssl-proxying-certificate.pem" \
-        "/storage/emulated/0/Documents/charles-ssl-proxying-certificate.pem" \
-        "/data/local/tmp/charles-ssl-proxying-certificate.pem"
+        "/storage/emulated/0/Download/charles-proxy-ssl-proxying-certificate.pem"
       ;;
     mitmproxy)
       _app_cert_first_existing \
         "/storage/emulated/0/Download/mitmproxy-ca-cert.pem" \
-        "/storage/emulated/0/Download/mitmproxy-ca-cert.cer" \
-        "/data/media/0/Download/mitmproxy-ca-cert.pem" \
-        "/sdcard/Download/mitmproxy-ca-cert.pem" \
-        "/storage/emulated/0/Documents/mitmproxy-ca-cert.pem" \
-        "/data/local/tmp/mitmproxy-ca-cert.pem" \
-        "/data/data/org.mitmproxy.android/files/mitmproxy-ca-cert.pem"
+        "/storage/emulated/0/Download/mitmproxy-ca-cert.cer"
       ;;
     pcapdroid)
-      _app_cert_first_existing \
+      if path=$(_app_cert_first_existing \
         "/data/user/0/com.emanuelef.remote_capture/files/cacert.pem" \
-        "/data/user/0/com.emanuelef.remote_capture/files/ca.crt" \
         "/data/data/com.emanuelef.remote_capture/files/cacert.pem" \
-        "/data/data/com.emanuelef.remote_capture/files/ca.crt" \
+        "/storage/emulated/0/Android/data/com.emanuelef.remote_capture/files/cacert.pem" \
         "/storage/emulated/0/Download/PCAPdroid_CA.crt" \
-        "/storage/emulated/0/Download/PCAPdroid_CA.pem" \
-        "/sdcard/Download/PCAPdroid_CA.crt"
+        "/storage/emulated/0/Download/PCAPdroid_CA.pem"); then
+        echo "$path"
+        return 0
+      fi
+      if path=$(_app_cert_via_pkg_proc com.emanuelef.remote_capture "files/cacert.pem"); then
+        echo "$path"
+        return 0
+      fi
+      # shellcheck disable=SC2046
+      _app_cert_find_named cacert.pem $(_app_cert_pkg_roots com.emanuelef.remote_capture)
       ;;
     *) return 1 ;;
   esac

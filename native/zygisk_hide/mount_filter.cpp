@@ -55,8 +55,8 @@ FilterMode g_filter_mode = FilterMode::Blacklist;
 bool g_lists_ready = false;
 
 constexpr const char *kCaptureExempt[] = {
-    "com.reqable.android", "com.reqable.android.pro", "com.reqable",
-    "com.proxy.pin",       "com.network.proxy",       "com.wangyu.proxypin",
+    "com.reqable.android",
+    "com.network.proxy",
 };
 
 bool contains_ci(std::string_view hay, std::string_view needle) {

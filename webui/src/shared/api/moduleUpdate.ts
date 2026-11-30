@@ -30,10 +30,12 @@ const MANAGER_PACKAGES = [
   "com.topjohnwu.magisk",
   "io.github.vvb2060.magisk",
   "me.bmax.apatch",
+  "me.yuki.folk",
   "com.sukisu.nova",
   "com.sukisu.ultra",
   "org.bakasu.bakasu",
   "com.resukisu.resukisu",
+  "me.yuki.fina",
 ] as const;
 
 const INSTALL_TIMEOUT_MS = 300_000;

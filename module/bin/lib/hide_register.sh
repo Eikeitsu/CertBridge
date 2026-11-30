@@ -132,10 +132,23 @@ hide_ksud_umount_persist() {
   return 1
 }
 
+# 规范化挂载点路径：去尾斜杠（上游要求绝对路径且不以 / 结尾）
+_hide_normalize_umount_path() {
+  _p="$1"
+  [ -n "$_p" ] || {
+    echo ""
+    return 1
+  }
+  while [ "$_p" != "/" ] && [ "${_p%/}" != "$_p" ]; do
+    _p=${_p%/}
+  done
+  echo "$_p"
+}
+
 # 登记 umount 路径：只走本 boot 缓存的 CLI 风格（kernel|top）；可选 umount-config
 # 第二参数为 flags（默认 0）。apex 在改为 private 之后传 2。
 hide_try_ksud_umount_add() {
-  target="$1"
+  target=$(_hide_normalize_umount_path "$1")
   _flags="${2:-0}"
   HIDE_UMOUNT_ERR=
   [ -n "$target" ] || return 1
@@ -196,9 +209,9 @@ hide_reregister_apex_umount() {
   return 1
 }
 
-# 可选：ksud umount-config（无此子命令则静默跳过）
+# 可选：ksud umount-config（无此子命令则静默跳过；BakaSU 等有落盘配置）
 hide_try_ksud_umount_config_add() {
-  target="$1"
+  target=$(_hide_normalize_umount_path "$1")
   _flags="${2:-0}"
   [ -n "$target" ] || return 1
   case "$_flags" in

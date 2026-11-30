@@ -151,6 +151,11 @@ detect_ksu_flavor() {
     echo SukiSU
     return 0
   fi
+  # FinaSU（LyraVoid）：官方包 me.yuki.fina
+  if _root_mgr_pkg_installed me.yuki.fina; then
+    echo FinaSU
+    return 0
+  fi
   if _root_mgr_pkg_installed com.rifsxd.ksunext || \
       _root_mgr_pkg_installed com.rifsxd.ksunext.debug; then
     echo KernelSU-Next
@@ -175,6 +180,10 @@ detect_ksu_flavor() {
         _root_blob_has "$_ksud" 'com.sukisu.nova' || \
         _root_blob_has "$_ksud" 'com.sukisu.ultra'; then
       _hit=SukiSU
+    elif _root_blob_has "$_ksud" 'finasu' || \
+        _root_blob_has "$_ksud" 'me.yuki.fina' || \
+        _root_blob_has "$_ksud" 'LyraVoid'; then
+      _hit=FinaSU
     elif _root_blob_has "$_ksud" 'kernelsu-next' || \
         _root_blob_has "$_ksud" 'KernelSU-Next' || \
         _root_blob_has "$_ksud" 'ksunext' || \
@@ -194,6 +203,8 @@ detect_ksu_flavor() {
       _hit=BakaSU
     elif printf '%s' "$_ver" | grep -qi 'sukisu'; then
       _hit=SukiSU
+    elif printf '%s' "$_ver" | grep -qiE 'fina.?su|finasu'; then
+      _hit=FinaSU
     elif printf '%s' "$_ver" | grep -qiE 'kernelsu-next|ksu.?next|ksunext'; then
       _hit=KernelSU-Next
     fi
@@ -237,7 +248,16 @@ detect_apatch_flavor() {
   for cand in /data/adb/ap/bin/apd /data/adb/apd; do
     [ -x "$cand" ] || [ -f "$cand" ] && _apd="$cand" && break
   done
+  # FolkPatch（LyraVoid）：官方包 me.yuki.folk
+  if _root_mgr_pkg_installed me.yuki.folk; then
+    echo FolkPatch
+    return 0
+  fi
   if [ -n "$_apd" ]; then
+    if _root_blob_has "$_apd" 'folkpatch' || _root_blob_has "$_apd" 'me.yuki.folk'; then
+      echo FolkPatch
+      return 0
+    fi
     if _root_blob_has "$_apd" 'apatch-next' || _root_blob_has "$_apd" 'apatchnext'; then
       echo APatch-Next
       return 0
@@ -279,7 +299,7 @@ _root_cache_read() {
       ROOT_CACHE_FLAVOR=official
       return 0
       ;;
-    SukiSU|KernelSU-Next|MKSU|RKSU|BakaSU|ReSukiSU)
+    SukiSU|KernelSU-Next|MKSU|RKSU|BakaSU|ReSukiSU|FinaSU)
       ROOT_CACHE_FAMILY=KernelSU
       ROOT_CACHE_FLAVOR=$(_root_normalize_flavor "$_line")
       return 0

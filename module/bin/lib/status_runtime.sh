@@ -248,12 +248,20 @@ detect_apatch_flavor() {
   for cand in /data/adb/ap/bin/apd /data/adb/apd; do
     [ -x "$cand" ] || [ -f "$cand" ] && _apd="$cand" && break
   done
-  # FolkPatch（LyraVoid）：官方包 me.yuki.folk
+  # Aster / FolkPatch（LyraVoid）：me.yuki.aster / me.yuki.folk
+  if _root_mgr_pkg_installed me.yuki.aster; then
+    echo Aster
+    return 0
+  fi
   if _root_mgr_pkg_installed me.yuki.folk; then
     echo FolkPatch
     return 0
   fi
   if [ -n "$_apd" ]; then
+    if _root_blob_has "$_apd" 'me.yuki.aster'; then
+      echo Aster
+      return 0
+    fi
     if _root_blob_has "$_apd" 'folkpatch' || _root_blob_has "$_apd" 'me.yuki.folk'; then
       echo FolkPatch
       return 0

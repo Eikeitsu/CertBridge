@@ -32,6 +32,55 @@ emit_zn_hide_status() {
     echo "zn_hide_summary=未安装 Zygisk 挂载痕迹过滤（自定义安装可勾选）"
   fi
 }
+
+# 探测是否已装可用的 LSPosed 类框架（不验证解钉模块本身）
+_ssl_lsposed_present() {
+  for _d in /data/adb/modules/*; do
+    [ -d "$_d" ] || continue
+    [ -f "$_d/disable" ] && continue
+    [ -f "$_d/remove" ] && continue
+    _base=${_d##*/}
+    case "$_base" in
+      *lsposed*|*LSPosed*|*lspd*|*JingMatrix*) return 0 ;;
+    esac
+    if [ -f "$_d/module.prop" ] && grep -qiE 'id=.*(lsposed|lspd)|name=.*LSPosed' "$_d/module.prop" 2>/dev/null; then
+      return 0
+    fi
+  done
+  [ -d /data/adb/lspd ] && return 0
+  return 1
+}
+
+# 抓包增强（解钉）：配置面始终可用；进程内绕过依赖外部 LSPosed 模块
+emit_ssl_unlock_status() {
+  echo "ssl_unlock_supported=1"
+  echo "ssl_unlock_allow=$(read_conf ssl_unlock_allow 0)"
+  echo "ssl_unlock_runtime=external"
+  _n=0
+  if [ -f "$CONFDIR/ssl_unlock_apps.txt" ]; then
+    _n=$(grep -cvE '^[ \t]*(#|$)' "$CONFDIR/ssl_unlock_apps.txt" 2>/dev/null | tr -d ' \r') || _n=0
+  fi
+  echo "ssl_unlock_apps_count=${_n:-0}"
+  if _ssl_lsposed_present; then
+    echo "ssl_unlock_lsposed=1"
+    echo "ssl_unlock_lsposed_label=已检测到 LSPosed 类框架"
+  else
+    echo "ssl_unlock_lsposed=0"
+    echo "ssl_unlock_lsposed_label=未检测到 LSPosed（需先装框架再装解钉模块）"
+  fi
+  _allow=$(read_conf ssl_unlock_allow 0)
+  if [ "$_allow" = "1" ]; then
+    if [ "${_n:-0}" = "0" ]; then
+      echo "ssl_unlock_summary=已开启；名单为空——请添加目标包名，并在 LSPosed 勾选相同作用域"
+    elif _ssl_lsposed_present; then
+      echo "ssl_unlock_summary=已开启；名单 ${_n} 个；已见 LSPosed——请确认解钉模块作用域一致并强停 App"
+    else
+      echo "ssl_unlock_summary=已开启；名单 ${_n} 个；未检测到 LSPosed，进程内解钉尚不可用"
+    fi
+  else
+    echo "ssl_unlock_summary=已关闭（可先配名单；运行时需 LSPosed 解钉模块）"
+  fi
+}
 # 安装时写入的组件档案（WebUI 关于页）
 emit_install_profile_status() {
   profile="$CONFDIR/install-profile.conf"

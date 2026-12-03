@@ -9,6 +9,7 @@ export const BRAND = {
 
 export const LINKS = {
   docs: "https://eikeitsu.github.io/CertBridge/",
+  lsposedGuide: "https://eikeitsu.github.io/CertBridge/guide/lsposed",
   repo: "https://github.com/eikeitsu/CertBridge",
   coolapk: "https://www.coolapk.com/u/7602666",
   reqable: "https://reqable.com",

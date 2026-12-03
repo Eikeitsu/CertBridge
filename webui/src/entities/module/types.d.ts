@@ -68,6 +68,13 @@ export type ModuleStatus = {
   zn_filter_mode?: string;
   zn_hide_zn_module?: string;
   zn_hide_summary?: string;
+  ssl_unlock_supported?: string;
+  ssl_unlock_allow?: string;
+  ssl_unlock_runtime?: string;
+  ssl_unlock_apps_count?: string;
+  ssl_unlock_lsposed?: string;
+  ssl_unlock_lsposed_label?: string;
+  ssl_unlock_summary?: string;
   zygisk_loader?: string;
   zygisk_loader_label?: string;
   zygisk_loader_ok?: string;

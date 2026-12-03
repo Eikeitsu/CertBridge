@@ -1,8 +1,8 @@
 import { useUnlockPageModel } from "@/features/unlock/hooks/useUnlockPageModel";
+import { UnlockPanel } from "@/features/unlock/ui/UnlockPanel";
 
 export function OpsUnlockPage() {
-  const { title, sub, rolesTitle, rolesBody, nextTitle, nextBody, hintHide } =
-    useUnlockPageModel();
+  const { title, sub, hintHide } = useUnlockPageModel();
 
   return (
     <div className="pk-ops-page">
@@ -10,15 +10,10 @@ export function OpsUnlockPage() {
         <h1>{title}</h1>
         <p>{sub}</p>
       </header>
-      <section className="pk-ops-section">
-        <h2>{rolesTitle}</h2>
-        <p className="pk-ops-muted">{rolesBody}</p>
-      </section>
-      <section className="pk-ops-section">
-        <h2>{nextTitle}</h2>
-        <p className="pk-ops-muted">{nextBody}</p>
-        <p className="pk-ops-muted">{hintHide}</p>
-      </section>
+      <UnlockPanel variant="ops" listRows={5} />
+      <p className="pk-ops-muted" style={{ marginTop: 12 }}>
+        {hintHide}
+      </p>
     </div>
   );
 }

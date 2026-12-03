@@ -25,6 +25,8 @@ import {
   formatDeviceInfo,
   type DeviceInfo,
 } from "@/shared/lib/device";
+import { errorFromResult } from "@/shared/api/errors";
+import { isCliFailure } from "@/shared/lib/cliResult";
 
 const CUSTOM_LIST_PREFIX = "custom|";
 
@@ -270,6 +272,33 @@ export async function getZnFilterList(kind: ZnListKind): Promise<string> {
 
 export async function setZnFilterList(kind: ZnListKind, text: string) {
   return kind === "whitelist" ? setZnWhitelist(text) : setZnBlacklist(text);
+}
+
+export async function setSslUnlockAllow(value: FlagValue) {
+  return cli(`set_ssl_unlock_allow ${value}`);
+}
+
+export type SslUnlockAppsLoad = { ok: true; text: string } | { ok: false; error: string };
+
+export async function getSslUnlockApps(): Promise<SslUnlockAppsLoad> {
+  const result = await cli("get_ssl_unlock_apps");
+  if (isCliFailure(result)) {
+    return {
+      ok: false,
+      error: errorFromResult(result.stdout, result.stderr),
+    };
+  }
+  return {
+    ok: true,
+    text: parseZnListBody(result.stdout || "", [
+      ["begin_ssl_unlock_apps", "end_ssl_unlock_apps"],
+    ]),
+  };
+}
+
+export async function setSslUnlockApps(text: string) {
+  const payload = textToBase64(text);
+  return cli(`set_ssl_unlock_apps '${payload}'`, CLI_TIMEOUT_MS.IMPORT);
 }
 
 export async function hotMount(mode: HotMountMode, sdPath?: string) {

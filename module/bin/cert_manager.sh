@@ -63,6 +63,9 @@ case "$CMD" in
   set_zn_blacklist) cmd_set_zn_blacklist "$2" ;;
   get_zn_whitelist) cmd_get_zn_whitelist ;;
   set_zn_whitelist) cmd_set_zn_whitelist "$2" ;;
+  set_ssl_unlock_allow) cmd_set_ssl_unlock_allow "$2" ;;
+  get_ssl_unlock_apps) cmd_get_ssl_unlock_apps ;;
+  set_ssl_unlock_apps) cmd_set_ssl_unlock_apps "$2" ;;
   set_ui_lang) cmd_set_ui_lang "$2" ;;
   reinject)
     echo "error=hot_reload_disabled"

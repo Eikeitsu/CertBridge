@@ -30,6 +30,9 @@ cli_normalize_cmd() {
     set_zn_blacklist|szb) echo set_zn_blacklist ;;
     get_zn_whitelist|gzn) echo get_zn_whitelist ;;
     set_zn_whitelist|szn) echo set_zn_whitelist ;;
+    set_ssl_unlock_allow|sua|unlock) echo set_ssl_unlock_allow ;;
+    get_ssl_unlock_apps|gua) echo get_ssl_unlock_apps ;;
+    set_ssl_unlock_apps|sua_apps) echo set_ssl_unlock_apps ;;
     install_custom|ic) echo install_custom ;;
     import_app_preset|ip) echo import_app_preset ;;
     remove_custom|rm|rc) echo remove_custom ;;
@@ -44,7 +47,7 @@ cli_normalize_cmd() {
 }
 
 cli_conf_keys() {
-  echo "reqable proxypin mount_mode experimental_14_system tmpfs_style quiet_prop hot_allow hide_allow zn_hide_allow zn_hide_anon_exec zn_filter_mode force_bind_capture late_inject boot_bind_zygote boot_multi_apex service_probe"
+  echo "reqable proxypin mount_mode experimental_14_system tmpfs_style quiet_prop hot_allow hide_allow zn_hide_allow zn_hide_anon_exec zn_filter_mode ssl_unlock_allow force_bind_capture late_inject boot_bind_zygote boot_multi_apex service_probe"
 }
 
 cmd_get_conf() {
@@ -55,7 +58,7 @@ cmd_get_conf() {
     return 1
   }
   case "$key" in
-    reqable|proxypin|mount_mode|experimental_14_system|tmpfs_style|quiet_prop|hot_allow|hide_allow|zn_hide_allow|zn_hide_anon_exec|zn_filter_mode|force_bind_capture|late_inject|boot_bind_zygote|boot_multi_apex|service_probe)
+    reqable|proxypin|mount_mode|experimental_14_system|tmpfs_style|quiet_prop|hot_allow|hide_allow|zn_hide_allow|zn_hide_anon_exec|zn_filter_mode|ssl_unlock_allow|force_bind_capture|late_inject|boot_bind_zygote|boot_multi_apex|service_probe)
       ;;
     schema_version)
       echo "schema_version=$(read_conf schema_version 4)"
@@ -105,6 +108,7 @@ cmd_set_conf() {
     zn_hide_allow|zn) cmd_set_zn_hide_allow "$val" ;;
     zn_hide_anon_exec|zna) cmd_set_zn_hide_anon_exec "$val" ;;
     zn_filter_mode|znm|zmode) cmd_set_zn_filter_mode "$val" ;;
+    ssl_unlock_allow|sua|unlock) cmd_set_ssl_unlock_allow "$val" ;;
     force_bind_capture|fb|force) cmd_set_force_bind_capture "$val" ;;
     late_inject|li|late) cmd_set_late_inject "$val" ;;
     boot_bind_zygote|bbz|zygote) cmd_set_boot_bind_zygote "$val" ;;
@@ -165,6 +169,9 @@ CertBridge CLI (cb / cert_manager.sh)
   set_zn_blacklist|szb <b64>
   get_zn_whitelist|gzn
   set_zn_whitelist|szn <b64>
+  set_ssl_unlock_allow|sua …
+  get_ssl_unlock_apps|gua
+  set_ssl_unlock_apps|sua_apps <b64>
 
 热挂载
   hot_mount|hm <user|sd|all> [路径]
@@ -190,6 +197,7 @@ cb set <key> <value>
   zn_hide_allow              0 | 1
   zn_hide_anon_exec          0 | 1（挂钩目标默认开；=0 关闭藏 [anonymous] 跳板 maps）
   zn_filter_mode             blacklist | whitelist（默认 blacklist）
+  ssl_unlock_allow           0 | 1（抓包增强总开关；运行时靠 LSPosed 解钉）
   force_bind_capture         0 | 1
   late_inject                0 | 1
   boot_bind_zygote           0 | 1（默认 0=开机不进 zygote）
@@ -245,8 +253,12 @@ cb set_late_inject|li <0|1>
 cb set_boot_bind_zygote|bbz <0|1>
 cb set_boot_multi_apex|bma <0|1>
 cb set_service_probe|sp <0|1>
+cb set_ssl_unlock_allow|sua <0|1>
+cb get_ssl_unlock_apps|gua
+cb set_ssl_unlock_apps|sua_apps <base64>
 
 hide / zn 需对应组件已安装；冷门实验项见 WebUI「隐藏 → 冷门实验」。
+抓包增强（ssl_unlock_*）为配置面；进程内解钉仍依赖 LSPosed 模块。
 EOF
       ;;
     aliases|alias|short)
@@ -286,6 +298,7 @@ cli_unknown() {
     set_hot_allow set_hide_allow hide_reregister set_zn_hide_allow set_zn_hide_anon_exec set_zn_filter_mode \
     set_force_bind_capture set_late_inject set_boot_bind_zygote set_boot_multi_apex \
     set_service_probe get_zn_blacklist set_zn_blacklist get_zn_whitelist set_zn_whitelist \
+    set_ssl_unlock_allow get_ssl_unlock_apps set_ssl_unlock_apps \
     install_custom import_app_preset remove_custom cert_info hot_mount hot_unmount
   do
     case "$c" in

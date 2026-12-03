@@ -282,15 +282,47 @@ cmd_set_ui_lang() {
 
 ZN_BLACKLIST_FILE="$CONFDIR/zn_blacklist.txt"
 ZN_WHITELIST_FILE="$CONFDIR/zn_whitelist.txt"
+SSL_UNLOCK_APPS_FILE="$CONFDIR/ssl_unlock_apps.txt"
 
-_zn_write_list_file() {
+cmd_set_ssl_unlock_allow() {
+  val="$1"
+  case "$val" in
+    0|1) ;;
+    *) echo "error=invalid_ssl_unlock_allow"; return 1 ;;
+  esac
+  write_conf ssl_unlock_allow "$val" || { echo "error=write_failed"; return 1; }
+  log_info "config: ssl_unlock_allow=$val"
+  echo "ok=1"
+  echo "ssl_unlock_allow=$val"
+  if [ "$val" = "1" ]; then
+    echo "hint=已开启；请配置目标包名并在 LSPosed 解钉模块中勾选相同作用域，强停目标 App"
+  else
+    echo "hint=已关闭抓包增强开关（名单仍保留）"
+  fi
+}
+
+cmd_get_ssl_unlock_apps() {
+  echo "ok=1"
+  echo "begin_ssl_unlock_apps"
+  if [ -f "$SSL_UNLOCK_APPS_FILE" ]; then
+    cat "$SSL_UNLOCK_APPS_FILE" 2>/dev/null
+  fi
+  echo "end_ssl_unlock_apps"
+}
+
+cmd_set_ssl_unlock_apps() {
+  _write_pkg_list_file "$SSL_UNLOCK_APPS_FILE" "$1" "ssl_unlock_apps" \
+    "名单已保存；请在 LSPosed 解钉模块勾选相同 App，并强停后生效"
+}
+
+# 通用包名名单写盘（base64 解码）；不绑定 Zygisk 组件
+_write_pkg_list_file() {
   dest="$1"
   b64="$2"
   label="$3"
   empty_hint="$4"
-  zn_hide_component_present || { echo "error=zn_hide_feature_not_installed"; return 1; }
   mkdir -p "$CONFDIR" 2>/dev/null || { echo "error=write_failed"; return 1; }
-  raw="$DATADIR/zn_list.$$.txt"
+  raw="$DATADIR/pkg_list.$$.txt"
   mkdir -p "$DATADIR" 2>/dev/null
   if [ -z "$b64" ]; then
     : >"$raw"
@@ -307,7 +339,7 @@ _zn_write_list_file() {
     echo "error=invalid_size"
     return 1
   fi
-  filtered="$DATADIR/zn_list.$$.f"
+  filtered="$DATADIR/pkg_list.$$.f"
   awk '
     {
       line=$0
@@ -327,9 +359,16 @@ _zn_write_list_file() {
     return 1
   fi
   chmod 0600 "$dest" 2>/dev/null
-  log_info "config: $label updated ($(wc -l <"$dest" | tr -d ' ') lines)"
+  _n=$(wc -l <"$dest" 2>/dev/null | tr -d ' ')
+  log_info "config: $label updated (${_n:-0} lines)"
   echo "ok=1"
+  echo "${label}_count=${_n:-0}"
   echo "hint=${empty_hint}"
+}
+
+_zn_write_list_file() {
+  zn_hide_component_present || { echo "error=zn_hide_feature_not_installed"; return 1; }
+  _write_pkg_list_file "$1" "$2" "$3" "$4"
 }
 
 cmd_set_zn_filter_mode() {

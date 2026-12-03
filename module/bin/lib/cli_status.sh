@@ -190,11 +190,13 @@ hot_failed=0"
   if [ "$quick" = "1" ]; then
     emit_hide_status_quick
     emit_zn_hide_status
+    emit_ssl_unlock_status
     emit_install_profile_status
     emit_zygisk_loader_status_quick
   else
     emit_hide_status
     emit_zn_hide_status
+    emit_ssl_unlock_status
     emit_install_profile_status
     emit_zygisk_loader_status
   fi

@@ -29,7 +29,7 @@ certbridge_preserve_keys_default_install() {
 
 # 仅当本次仍安装对应组件时保留
 certbridge_preserve_keys_component() {
-  printf '%s\n' hot_allow hide_allow zn_hide_allow zn_filter_mode
+  printf '%s\n' hot_allow hide_allow zn_hide_allow zn_filter_mode ssl_unlock_allow
 }
 
 certbridge_preserve_snap_dir() {
@@ -244,7 +244,8 @@ certbridge_install_preserve_user() {
       data/state/hide-assist.conf \
       data/state/source.meta \
       config/zn_whitelist.txt \
-      config/zn_blacklist.txt
+      config/zn_blacklist.txt \
+      config/ssl_unlock_apps.txt
     if [ -f "$MODPATH/bin/common.sh" ]; then
       (
         MODDIR="$MODPATH"

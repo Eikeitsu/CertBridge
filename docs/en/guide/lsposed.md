@@ -35,6 +35,7 @@ See [FAQ · system CA works but one app still fails](./faq#cert-pinning). Compat
 1. Enable the module in LSPosed and scope the **target capture apps** (usually not the system framework unless the module docs require it).
 2. Force-stop the target app, then capture again; try another module above, or the capture tool's own SSL / pinning bypass if present.
 3. With CertBridge: confirm system CA and fingerprints first, then enable unpinning. Unpin modules do not replace system-trust injection.
+4. WebUI **More → Nav** can show the **Unlock** tab: keep the switch + package list there, and install LSPosed unpin modules from this page (CertBridge does **not** ship global NSC / debug-prop soft unlock).
 
 ## Coolapk community helpers {#coolapk-helpers}
 

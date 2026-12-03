@@ -119,12 +119,18 @@ hide_ksud_umount_apply_saved() {
   return 1
 }
 
-# 若管理器提供落盘 CLI：umount save / feature save（无则忽略）
+# 若管理器提供落盘 CLI：umount save / umount-config apply / feature save（无则忽略）
 hide_ksud_umount_persist() {
   _ksud=$(hide_resolve_ksud) || return 1
   _did=0
+  # BakaSU 等：把当前内核表落盘
   if "$_ksud" umount save >/dev/null 2>&1; then
     log_info "hide: ksud umount save"
+    _did=1
+  fi
+  # FinaSU：把 umount.config.json 灌回内核（自定义页「我的规则」）
+  if "$_ksud" umount-config apply >/dev/null 2>&1; then
+    log_info "hide: ksud umount-config apply"
     _did=1
   fi
   "$_ksud" feature save >/dev/null 2>&1 && _did=1
@@ -181,12 +187,12 @@ hide_try_ksud_umount_add() {
       log_warn "hide: umount entry kept previous flags ($target)"
     fi
   fi
+  # 无论当场 kernel add 成败，都尽量写入持久配置（FinaSU 自定义页 / BakaSU umount-config）
+  hide_try_ksud_umount_config_add "$target" "$_flags" 2>/dev/null || true
   if [ "$_add_rc" = "0" ]; then
-    hide_try_ksud_umount_config_add "$target" "$_flags" 2>/dev/null || true
     return 0
   fi
   if [ "$_add_rc" = "2" ]; then
-    hide_try_ksud_umount_config_add "$target" "$_flags" 2>/dev/null || true
     return 2
   fi
   return 1
@@ -209,7 +215,8 @@ hide_reregister_apex_umount() {
   return 1
 }
 
-# 可选：ksud umount-config（无此子命令则静默跳过；BakaSU 等有落盘配置）
+# 可选：ksud umount-config（FinaSU → umount.config.json「我的规则」；BakaSU 等同名 CLI）
+# 无子命令则尝试合并 FinaSU 的 JSON；文件损坏时绝不覆盖（对齐上游）。
 hide_try_ksud_umount_config_add() {
   target=$(_hide_normalize_umount_path "$1")
   _flags="${2:-0}"
@@ -217,10 +224,44 @@ hide_try_ksud_umount_config_add() {
   case "$_flags" in
     ''|*[!0-9]*) _flags=0 ;;
   esac
+  # FinaSU 自定义页默认 MNT_DETACH；flags 0/2 均合法
+  case "$_flags" in
+    0|2) ;;
+    *) _flags=2 ;;
+  esac
   _ksud=$(hide_resolve_ksud) || return 1
-  "$_ksud" umount-config del "$target" >/dev/null 2>&1 || true
-  "$_ksud" umount-config add "$target" --flags "$_flags" >/dev/null 2>&1 || \
-    "$_ksud" umount-config add "$target" >/dev/null 2>&1
+  if "$_ksud" umount-config add "$target" --flags "$_flags" >/dev/null 2>&1 || \
+      "$_ksud" umount-config add "$target" >/dev/null 2>&1; then
+    log_debug "hide: umount-config add ($target flags=$_flags)"
+    return 0
+  fi
+  # CLI 不可用时：仅当确认为 FinaSU 风格 JSON 路径才手写合并
+  hide_try_finasu_umount_json_add "$target" "$_flags" 2>/dev/null
+}
+
+# FinaSU 兜底：仅当 umount.config.json 尚不存在时写最小合法文档。
+# 已有文件一律交给 `ksud umount-config`（损坏时上游也不允许重建）。
+hide_try_finasu_umount_json_add() {
+  target="$1"
+  _flags="${2:-2}"
+  [ -n "$target" ] || return 1
+  _json="${FINASU_UMOUNT_JSON:-/data/adb/ksu/umount.config.json}"
+  [ -e "$_json" ] && return 1
+  _dir=$(dirname "$_json")
+  [ -d "$_dir" ] || mkdir -p "$_dir" 2>/dev/null || return 1
+  printf '%s\n' '{' \
+    '  "version": 1,' \
+    '  "entries": [' \
+    "    { \"path\": \"$target\", \"flags\": $_flags }" \
+    '  ]' \
+    '}' >"$_json.tmp.$$" 2>/dev/null || return 1
+  chmod 600 "$_json.tmp.$$" 2>/dev/null || true
+  mv -f "$_json.tmp.$$" "$_json" 2>/dev/null || {
+    rm -f "$_json.tmp.$$" 2>/dev/null
+    return 1
+  }
+  log_info "hide: created finasu umount.config.json ($target)"
+  return 0
 }
 
 # 退出码：0=成功；2=已存在；3=本机构建无 add_try_umount（改走 ksud）；1=失败
@@ -522,6 +563,10 @@ hide_assist_after_inject() {
   # 上游顺序：先 notify，再灌已落盘列表，再 add
   hide_ksud_notify_module_mounted 2>/dev/null || true
   hide_ksud_umount_apply_saved 2>/dev/null || true
+  # FinaSU：先 apply 自定义持久表，再补本模块路径
+  _ksud_apply=$(hide_resolve_ksud 2>/dev/null) || _ksud_apply=
+  [ -n "$_ksud_apply" ] && \
+    "$_ksud_apply" umount-config apply >/dev/null 2>&1 || true
 
   seen="|"
   for target in $(list_target_stores); do
@@ -561,6 +606,6 @@ hide_assist_after_inject() {
     done
   fi
 
-  # 全部路径登记完再落盘（有 umount save / feature save 则写）
+  # 全部路径登记完再落盘（umount save / umount-config apply / feature save）
   hide_ksud_umount_persist 2>/dev/null || true
 }

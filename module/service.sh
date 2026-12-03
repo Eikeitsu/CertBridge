@@ -63,6 +63,13 @@ if ! sh "$MODDIR/bin/apex_inject.sh" isolate; then
   log_msg "service: apex isolate soft-fail"
 fi
 
+# boot_completed 后再登记一次 umount（FinaSU umount-config / 晚于 post-fs 的叠层）
+if type hide_assist_enabled >/dev/null 2>&1 && hide_assist_enabled; then
+  log_msg "service: re-register hide assist"
+  hide_assist_after_inject 2>/dev/null || \
+    log_msg "service: hide re-register soft-fail"
+fi
+
 release_write_lock
 SERVICE_HAS_LOCK=0
 finalize_runtime_status service >/dev/null

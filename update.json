@@ -1,6 +1,6 @@
 {
-  "version": "5.2.0.ci.323",
-  "versionCode": 50205,
+  "version": "5.2.0.ci.324",
+  "versionCode": 50206,
   "zipUrl": "https://raw.githubusercontent.com/Eikeitsu/CertBridge/ci-dist/CertBridge_arm64.zip",
   "changelog": "https://raw.githubusercontent.com/Eikeitsu/CertBridge/ci-dist/changelog.md"
 }

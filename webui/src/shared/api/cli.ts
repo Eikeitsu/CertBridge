@@ -141,7 +141,7 @@ export async function installCustom(payload: string) {
 }
 
 export type AppPresetKind =
-  "httpcanary" | "adguard" | "charles" | "mitmproxy" | "pcapdroid";
+  "httpcanary" | "adguard" | "charles" | "mitmproxy" | "pcapdroid" | "httpglass";
 
 export async function importAppPreset(kind: AppPresetKind) {
   return cli(`import_app_preset ${kind}`, CLI_TIMEOUT_MS.IMPORT);

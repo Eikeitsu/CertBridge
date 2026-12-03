@@ -13,6 +13,7 @@ export const CERT_PRESET_KINDS: AppPresetKind[] = [
   "charles",
   "mitmproxy",
   "pcapdroid",
+  "httpglass",
 ];
 
 /** 三套 pack Certs 页共用的数据与动作 */

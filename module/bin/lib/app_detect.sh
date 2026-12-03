@@ -218,6 +218,31 @@ find_live_app_cert() {
       # shellcheck disable=SC2046
       _app_cert_find_named cacert.pem $(_app_cert_pkg_roots com.emanuelef.remote_capture)
       ;;
+    httpglass)
+      # 官方：证书页保存 → Download/HTTPGlass-Root-CA.crt；包名 com.nutiverse.httpglass
+      if path=$(_app_cert_first_existing \
+        "/storage/emulated/0/Download/HTTPGlass-Root-CA.crt" \
+        "/storage/emulated/0/Download/HTTPGlass-Root-CA.pem" \
+        "/storage/emulated/0/Download/HTTPGlass-Root-CA.cer" \
+        "/data/user/0/com.nutiverse.httpglass/files/HTTPGlass-Root-CA.crt" \
+        "/data/data/com.nutiverse.httpglass/files/HTTPGlass-Root-CA.crt" \
+        "/storage/emulated/0/Android/data/com.nutiverse.httpglass/files/HTTPGlass-Root-CA.crt"); then
+        echo "$path"
+        return 0
+      fi
+      if path=$(_app_cert_via_pkg_proc com.nutiverse.httpglass \
+          "files/HTTPGlass-Root-CA.crt" "files/HTTPGlass-Root-CA.pem"); then
+        echo "$path"
+        return 0
+      fi
+      # shellcheck disable=SC2046
+      if path=$(_app_cert_find_named HTTPGlass-Root-CA.crt $(_app_cert_pkg_roots com.nutiverse.httpglass)) || \
+         path=$(_app_cert_find_named HTTPGlass-Root-CA.pem $(_app_cert_pkg_roots com.nutiverse.httpglass)); then
+        echo "$path"
+        return 0
+      fi
+      return 1
+      ;;
     *) return 1 ;;
   esac
 }
@@ -231,6 +256,7 @@ app_cert_label() {
     charles) echo "Charles" ;;
     mitmproxy) echo "mitmproxy" ;;
     pcapdroid) echo "PCAPdroid" ;;
+    httpglass) echo "HTTPGlass" ;;
     *) echo "$1" ;;
   esac
 }
@@ -471,5 +497,5 @@ adguard_install_dual_certs() {
 }
 
 optional_custom_app_kinds() {
-  echo "httpcanary adguard charles mitmproxy pcapdroid"
+  echo "httpcanary adguard charles mitmproxy pcapdroid httpglass"
 }

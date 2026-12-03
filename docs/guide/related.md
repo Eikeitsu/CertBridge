@@ -10,14 +10,16 @@
 | -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Reqable**    | [reqable.com](https://reqable.com)                   | 从已安装 App 读取根证（**不内置**样例）；可开关；开机 / 刷新可再同步                                                                        |
 | **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | 优先 App；未检测到且安装时启用了 ProxyPin → 模块内置兜底；可开关                                                                            |
-| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | **仅安装时**可能询问是否导入为**自定义**证书                                                                                                |
+| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | 安装扫描 / WebUI 预设可导入为**自定义**证书                                                                                                 |
+| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | 安装扫描 / WebUI 预设；常见 `files/cacert.pem` 或 Download `PCAPdroid_CA.*`                                                                 |
+| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | 安装扫描 / WebUI 预设；证书页保存的 `Download/HTTPGlass-Root-CA.crt`                                                                        |
 | **ADGuard**    | [adguard.com](https://adguard.com)                   | 先在 App 把双证装进**用户库**；证书桥只把 **Personal**（`0f4ed297.*`）提升到系统自定义。**Intermediate 留用户库**，不代装、热挂载也不进系统 |
 
 刷新 WebUI 时，若检测到 HttpCanary 现场 CA 或用户库中的 AdGuard Personal 且指纹未见，也可能提示导入。
 
 ## 需手动导入
 
-Charles、mitmproxy、PCAPdroid、HttpCanary（未在安装时导入）等：
+Charles、mitmproxy、PCAPdroid、HTTPGlass、HttpCanary（未在安装时导入）等：
 
 - WebUI「证书」页上传 PEM / DER
 - 或将文件放入模块 `certs/custom/`，下次开机合并

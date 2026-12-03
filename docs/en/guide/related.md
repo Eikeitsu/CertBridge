@@ -10,14 +10,16 @@ If an individual app still fails due to certificate pinning, see [LSPosed module
 | -------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Reqable**    | [reqable.com](https://reqable.com)                   | Reads the root CA from the installed app; no sample is bundled. Can be toggled and resynchronized at boot or refresh                                                                                                                                      |
 | **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | Prefers the installed app's CA. If none is detected and ProxyPin was enabled during installation, uses the bundled fallback. Can be toggled                                                                                                               |
-| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | May be offered for import as a **custom** certificate during installation only                                                                                                                                                                            |
+| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | Installation scan / WebUI preset → **custom** certificate                                                                                                                                                                                                 |
+| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | Installation scan / WebUI preset; common `files/cacert.pem` or Download `PCAPdroid_CA.*`                                                                                                                                                                  |
+| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | Installation scan / WebUI preset; certificate screen save → `Download/HTTPGlass-Root-CA.crt`                                                                                                                                                              |
 | **ADGuard**    | [adguard.com](https://adguard.com)                   | Install **both** certs into the **user** store in the app first; CertBridge only promotes **Personal** (`0f4ed297.*`) into system custom. **Intermediate stays in the user store**—not installed by us; hot mount never promotes it into the system store |
 
 When WebUI refreshes, it may also detect a current HttpCanary CA or AdGuard Personal already in the user store whose fingerprint has not been seen and offer to import/promote it.
 
 ## Manual import
 
-For Charles, mitmproxy, PCAPdroid, HttpCanary when not imported at installation, and similar tools:
+For Charles, mitmproxy, PCAPdroid, HTTPGlass, HttpCanary when not imported at installation, and similar tools:
 
 - Upload a PEM or DER file on WebUI's **Certificates** page.
 - Or place it under the module's `certs/custom/`; it will be merged at the next boot.

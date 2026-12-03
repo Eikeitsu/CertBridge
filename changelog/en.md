@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v5.2.1
+
+- **Optimize AdGuard**: Only upgrade Personal to system-customized from the user library `0f4ed297.*`; do not install Intermediate on behalf of the user; hot mounting still prohibits Intermediate from entering the system.
+- **Root Identification**: Adapt APatch branch _**Aster**_ (`me.yuki.aster`) and _**FolkPatch**_ (`me.yuki.folk`); and identify KernelSU branch _**FinaSU**_ (`me.yuki.fina`); remove the trailing path `/` before umount registration
+- **Hidden Assistance**: Write-only/Clear kernel umount table; clean up redundant code
+- **Certificate Preset**: Added HTTPGlass (`com.nutiverse.httpglass` / `Download/HTTPGlass-Root-CA.crt`), VNET (`com.vnet.tech` / `CA.pem`); Installation scan and one-click import via WebUI are available
+
 ## v5.2.0
 
 > Recent updates to Reqable have added Enhanced Mode to the VIP features, so enabling packet capture will show unknown applications. This issue is not related to the certificate bridge module.

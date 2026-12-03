@@ -58,8 +58,9 @@ hide_ksud_umount_list_has() {
 }
 
 # 单次 add。退出码：0=已写入；2=路径已在名单（flags 未改）；1=失败
-# flags：0=普通 umount；2=MNT_DETACH。传播中的 apex 挂载用 2 会得到 -39，
-# 必须等挂载改为 private 后再登记 2（见 isolate_apex_cert_mounts）。
+# flags：0=普通；2=MNT_DETACH。
+# 传播中的 apex 用 2 会 -39，须 isolate 成 private 后再登记 2（见 hide_reregister_apex_umount）。
+# 非 apex（如 /system/etc/security/cacerts）可直接用 2。
 _hide_ksud_umount_add_once() {
   _ksud="$1"
   _mode="$2"
@@ -74,21 +75,37 @@ _hide_ksud_umount_add_once() {
     kernel)
       _out=$("$_ksud" kernel umount add "$_path" --flags "$_flags" 2>&1)
       _rc=$?
+      if [ "$_rc" != "0" ] && ! _hide_umount_err_is_exists "$_out"; then
+        _out2=$("$_ksud" kernel umount add "$_path" -f "$_flags" 2>&1)
+        _rc2=$?
+        if [ "$_rc2" = "0" ] || _hide_umount_err_is_exists "$_out2"; then
+          _out=$_out2
+          _rc=$_rc2
+        fi
+      fi
       ;;
     top)
       _out=$("$_ksud" umount add "$_path" --flags "$_flags" 2>&1)
       _rc=$?
+      if [ "$_rc" != "0" ] && ! _hide_umount_err_is_exists "$_out"; then
+        _out2=$("$_ksud" umount add "$_path" -f "$_flags" 2>&1)
+        _rc2=$?
+        if [ "$_rc2" = "0" ] || _hide_umount_err_is_exists "$_out2"; then
+          _out=$_out2
+          _rc=$_rc2
+        fi
+      fi
       ;;
     *) return 1 ;;
   esac
-  # 仅 flags 0 失败时再试一次默认参数；显式 2 失败就保持失败，避免退回拆不掉的登记
+  # 仅显式 flags 0 失败时再试无 flags；flags 2 失败不退回，避免留下拆不掉的登记
   if [ "$_flags" = "0" ] && [ "$_rc" != "0" ] && ! _hide_umount_err_is_exists "$_out"; then
     case "$_mode" in
       kernel) _out2=$("$_ksud" kernel umount add "$_path" 2>&1) ;;
       top) _out2=$("$_ksud" umount add "$_path" 2>&1) ;;
     esac
     _rc2=$?
-    if [ "$_rc2" = "0" ] || [ -n "$_out2" ]; then
+    if [ "$_rc2" = "0" ] || _hide_umount_err_is_exists "$_out2"; then
       _out=$_out2
       _rc=$_rc2
     fi
@@ -151,11 +168,14 @@ _hide_normalize_umount_path() {
   echo "$_p"
 }
 
-# 登记 umount 路径：只走本 boot 缓存的 CLI 风格（kernel|top）；可选 umount-config
-# 第二参数为 flags（默认 0）。apex 在改为 private 之后传 2。
+# 登记 umount 路径：只走本 boot 缓存的 CLI 风格（kernel|top）。
+# 第二参数为 flags（默认 0）。apex 未 isolate 前用 0；isolate 后由 hide_reregister_apex_umount 升为 2。
+# 非 apex 可传 2。只写内核表（FinaSU「模块自动添加」）；不写 umount-config（「我的规则」）。
+# 第三参数 force=1：已存在时先 del 再按本次 flags 写入（仅 isolate 后升级 DETACH 时用）。
 hide_try_ksud_umount_add() {
   target=$(_hide_normalize_umount_path "$1")
   _flags="${2:-0}"
+  _force="${3:-0}"
   HIDE_UMOUNT_ERR=
   [ -n "$target" ] || return 1
   case "$_flags" in
@@ -171,8 +191,8 @@ hide_try_ksud_umount_add() {
 
   _hide_ksud_umount_add_once "$_ksud" "$_style" "$target" "$_flags"
   _add_rc=$?
-  # 已在名单时内核不会改 flags。先删再按本次 flags 写入。
-  if [ "$_add_rc" = "2" ]; then
+  # 仅 force 升级 flags 时才 del+add；日常登记已存在则保留，避免新 flags 失败把旧条目弄丢
+  if [ "$_add_rc" = "2" ] && [ "$_force" = "1" ]; then
     if type hide_try_ksud_umount_del >/dev/null 2>&1; then
       hide_try_ksud_umount_del "$target" >/dev/null 2>&1 || true
     else
@@ -183,12 +203,7 @@ hide_try_ksud_umount_add() {
     fi
     _hide_ksud_umount_add_once "$_ksud" "$_style" "$target" "$_flags"
     _add_rc=$?
-    if [ "$_add_rc" = "2" ] && type log_warn >/dev/null 2>&1; then
-      log_warn "hide: umount entry kept previous flags ($target)"
-    fi
   fi
-  # 无论当场 kernel add 成败，都尽量写入持久配置（FinaSU 自定义页 / BakaSU umount-config）
-  hide_try_ksud_umount_config_add "$target" "$_flags" 2>/dev/null || true
   if [ "$_add_rc" = "0" ]; then
     return 0
   fi
@@ -200,11 +215,12 @@ hide_try_ksud_umount_add() {
 
 # apex 挂载已改为 zygote 内 private、并从 init 卸掉之后：用 MNT_DETACH 重登记。
 # 传播挂载上的 flags 2 会 -39；这份调用只给 isolate 成功的路径。
+# force=1：若早先以 flags 0 占位，删后改记 2。
 hide_reregister_apex_umount() {
   target="$1"
   [ -n "$target" ] || return 0
   hide_assist_enabled || return 0
-  hide_try_ksud_umount_add "$target" 2
+  hide_try_ksud_umount_add "$target" 2 1
   _rc=$?
   if [ "$_rc" = "0" ] || [ "$_rc" = "2" ]; then
     log_info "hide: apex umount registered MNT_DETACH ($target)"
@@ -483,8 +499,14 @@ hide_assist_for_target() {
   file_ok=0
 
   # 1) ksud umount（不要求 SuSFS）
+  # apex：isolate 前用 0（传播挂载上 DETACH=-39）；isolate 后由 hide_reregister_apex_umount 升 2
+  # 非 apex：直接 2（可安全 DETACH）
   if hide_resolve_ksud >/dev/null 2>&1; then
-    hide_try_ksud_umount_add "$target"
+    case "$target" in
+      /apex/*) _assist_flags=0 ;;
+      *) _assist_flags=2 ;;
+    esac
+    hide_try_ksud_umount_add "$target" "$_assist_flags"
     _k_rc=$?
     if [ "$_k_rc" = "0" ]; then
       log_info "hide: ksud umount registered ($target)"

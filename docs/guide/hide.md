@@ -45,13 +45,13 @@
 KernelSU 系（含各下游）在 `hide_allow=1` 时大致按此顺序尝试，**子命令不存在则跳过**：
 
 1. `ksud kernel notify-module-mounted`（上游要求：先通知再登记列表）
-2. `ksud umount apply` / `umount-config apply`（灌已落盘列表；FinaSU 自定义页读 `umount.config.json`）
-3. `ksud kernel umount add <path> --flags 0`（非 apex 路径。apex 证书 bind 在改成 zygote 内 private、并从 init 卸掉之后改记 `2` = `MNT_DETACH`。传播中的 apex 挂载用 `2` 会得到 -39，用 `0` 又因目录忙拆不掉，应用的 mountinfo 里会留下 `/apex/.../cacerts`）
+2. `ksud umount apply`（若有：灌已落盘列表）
+3. `ksud kernel umount add <path>`（写入**内核表** ）
 4. `ksud umount add …`（部分管理器顶层 CLI）
-5. **`umount-config add`**（FinaSU / BakaSU 等：写入持久表，管理器「自定义卸载挂载点」可见）+ 可选 `umount save` / `feature save`
+5. 可选 `umount save` / `feature save`（落盘）
 6. 若仍有 `ksu_susfs add_try_umount` / 已装 susfs4ksu 的 `try_umount.txt` 则一并写入
 
-`boot_completed`（`service.sh`）在 apex isolate 之后会**再登记一次**，把仍在的 cacerts 挂载点写入内核 / FinaSU `umount-config`。
+**flags**：非 apex（如 `/system/etc/security/cacerts`）用 `2`=`MNT_DETACH`。apex 在仍传播时用 `2` 会 **-39**，故 isolate 前记 `0`，zygote private 并从 init 卸掉后再升为 `2`。`boot_completed` 会再跑 isolate + 重登记。默认安装 **`hide_allow=0`**。
 
 Magisk / APatch **无** ksud 路径 API：改写 NoHello `/data/adb/nohello/umount` 的 `point` 规则（需 ZygiskNext/ReZygisk 等，且 App 在排除/卸载列表内才真正 umount）。
 

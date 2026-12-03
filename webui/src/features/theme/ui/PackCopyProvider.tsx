@@ -37,6 +37,7 @@ function consoleChrome(): PackChrome {
     certs: { ...CONSOLE_VOICE.certs },
     log: { ...CONSOLE_VOICE.log },
     hide: { ...CONSOLE_VOICE.hide },
+    unlock: { ...CONSOLE_VOICE.unlock },
     more: { ...CONSOLE_VOICE.more },
   };
 }

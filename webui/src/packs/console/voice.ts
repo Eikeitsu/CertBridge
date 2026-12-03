@@ -41,6 +41,10 @@ export const CONSOLE_VOICE = {
     title: "hide",
     sub: "do not umount capture apps",
   },
+  unlock: {
+    title: "unlock",
+    sub: "per-app ssl / pinning bypass",
+  },
   more: {
     title: "more",
     appearance: "appearance",

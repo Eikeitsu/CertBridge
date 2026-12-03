@@ -8,6 +8,7 @@ export const CONSOLE_VOICE = {
     [TabName.Certs]: "certs",
     [TabName.Log]: "log",
     [TabName.Hide]: "hide",
+    [TabName.Unlock]: "unlock",
     [TabName.More]: "more",
   },
   home: {

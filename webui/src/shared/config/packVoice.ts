@@ -40,6 +40,8 @@ export type PackVoice = {
     navMeta: string;
     showHideTitle: string;
     showHideDesc: string;
+    showUnlockTitle: string;
+    showUnlockDesc: string;
   };
   topbar: {
     showBrand: boolean;

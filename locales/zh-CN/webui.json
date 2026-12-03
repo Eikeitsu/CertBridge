@@ -8,6 +8,7 @@
     "certs": "证书",
     "log": "日志",
     "hide": "隐藏",
+    "unlock": "增强",
     "more": "更多"
   },
   "ui": {
@@ -466,6 +467,15 @@
       }
     }
   },
+  "unlock": {
+    "introTitle": "抓包增强",
+    "introBody": "按应用放宽 SSL / 证书锁定（解钉）。系统 CA 仍由证书页注入；本页只管目标进程内校验。",
+    "rolesTitle": "和隐藏页怎么配合",
+    "rolesBody": "检测 App → 开隐藏、不解钉。抓包软件 → 关卸载模块。被抓包目标 → 关卸载、按需开解钉。两套名单不要混用。",
+    "nextTitle": "当前进度",
+    "nextBody": "入口与底栏开关已就绪；解钉引擎（Zygisk / 作用域名单）尚未接入，后续在此配置。",
+    "hintHide": "可在「更多 → 导航」关闭本页，避免底栏过挤。"
+  },
   "theme": {
     "packs": {
       "default": {
@@ -628,6 +638,8 @@
     "navMeta": "底栏页面",
     "showHideTitle": "显示「隐藏」页",
     "showHideDesc": "关闭后底栏不显示",
+    "showUnlockTitle": "显示「增强」页",
+    "showUnlockDesc": "抓包解钉入口；默认关，开启后出现在底栏",
     "quietTitle": "模块简介",
     "quietMeta": "动态模块描述；默认开启",
     "quietRow": "动态简介",

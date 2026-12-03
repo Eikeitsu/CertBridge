@@ -61,6 +61,8 @@ export function OpsMorePage() {
         meta={m.navMeta}
         rowTitle={m.showHideTitle}
         rowDesc={m.showHideDesc}
+        unlockRowTitle={m.showUnlockTitle}
+        unlockRowDesc={m.showUnlockDesc}
         surface="plain"
       />
       <UpdateChannelPanel dense surface="plain" />

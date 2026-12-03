@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Home, Shield, ScrollText, EyeOff, Ellipsis } from "lucide-react";
+import { Home, Shield, ScrollText, EyeOff, Unlock, Ellipsis } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAppSelector } from "@/app/store/hooks";
 import { useActiveTab } from "@/features/shell/hooks/useActiveTab";
@@ -21,6 +21,7 @@ import { DefaultHomePage } from "./pages/HomePage";
 import { DefaultCertsPage } from "./pages/CertsPage";
 import { DefaultLogPage } from "./pages/LogPage";
 import { DefaultHidePage } from "./pages/HidePage";
+import { DefaultUnlockPage } from "./pages/UnlockPage";
 import { DefaultMorePage } from "./pages/MorePage";
 
 const ICONS: Record<TabName, LucideIcon> = {
@@ -28,6 +29,7 @@ const ICONS: Record<TabName, LucideIcon> = {
   [TabName.Certs]: Shield,
   [TabName.Log]: ScrollText,
   [TabName.Hide]: EyeOff,
+  [TabName.Unlock]: Unlock,
   [TabName.More]: Ellipsis,
 };
 
@@ -38,14 +40,15 @@ export function DefaultShell() {
   const loading = useAppSelector(selectStatusLoading);
   const resolved = useAppSelector(selectResolvedTheme);
   const { activeTab, switchTab, mounted, tabPending } = useActiveTab();
-  const { tabs, showHideTab } = useVisibleTabs();
+  const { tabs, showHideTab, showUnlockTab } = useVisibleTabs();
   const v = chrome;
 
   useImmersiveChrome(resolved, false, undefined, "/");
 
   useEffect(() => {
     if (!showHideTab && activeTab === TabName.Hide) switchTab(TabName.Home);
-  }, [showHideTab, activeTab, switchTab]);
+    if (!showUnlockTab && activeTab === TabName.Unlock) switchTab(TabName.Home);
+  }, [showHideTab, showUnlockTab, activeTab, switchTab]);
 
   const dockTabs = useMemo(
     () => tabs.map((t) => ({ key: t.key, label: v.tabs[t.key] })),
@@ -101,6 +104,15 @@ export function DefaultShell() {
             className="pk-def-pane"
           >
             <DefaultHidePage />
+          </TabPane>
+        ) : null}
+        {showUnlockTab ? (
+          <TabPane
+            active={activeTab === TabName.Unlock}
+            mounted={!!mounted[TabName.Unlock]}
+            className="pk-def-pane"
+          >
+            <DefaultUnlockPage />
           </TabPane>
         ) : null}
         <TabPane

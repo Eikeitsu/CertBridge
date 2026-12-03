@@ -23,6 +23,7 @@ export enum TabName {
   Certs = "certs",
   Log = "log",
   Hide = "hide",
+  Unlock = "unlock",
   More = "more",
 }
 

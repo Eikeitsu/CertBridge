@@ -8,6 +8,7 @@
     "certs": "Certs",
     "log": "Log",
     "hide": "Hide",
+    "unlock": "Unlock",
     "more": "More"
   },
   "ui": {
@@ -466,6 +467,15 @@
       }
     }
   },
+  "unlock": {
+    "introTitle": "Capture unlock",
+    "introBody": "Per-app SSL / pinning bypass. System CA still comes from Certs; this page only relaxes in-process checks.",
+    "rolesTitle": "With Hide",
+    "rolesBody": "Detectors → hide, no unlock. Capture tools → keep off umount. Targets → off umount, unlock as needed. Keep lists separate.",
+    "nextTitle": "Status",
+    "nextBody": "Dock entry and toggle are ready; the unlock engine (Zygisk / package list) is not wired yet.",
+    "hintHide": "Turn this tab off under More → Nav if the dock feels crowded."
+  },
   "theme": {
     "packs": {
       "default": {
@@ -628,6 +638,8 @@
     "navMeta": "Dock tabs",
     "showHideTitle": "Show Hide tab",
     "showHideDesc": "Off hides dock entry",
+    "showUnlockTitle": "Show Unlock tab",
+    "showUnlockDesc": "SSL unpin entry; off by default",
     "quietTitle": "Module blurb",
     "quietMeta": "Dynamic desc; default ON",
     "quietRow": "Dynamic blurb",

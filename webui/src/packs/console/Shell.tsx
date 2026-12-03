@@ -4,6 +4,7 @@ import {
   Binary,
   FileCode2,
   Ghost,
+  KeyRound,
   SlidersHorizontal,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -25,6 +26,7 @@ import { ConsoleHomePage } from "./pages/HomePage";
 import { ConsoleCertsPage } from "./pages/CertsPage";
 import { ConsoleLogPage } from "./pages/LogPage";
 import { ConsoleHidePage } from "./pages/HidePage";
+import { ConsoleUnlockPage } from "./pages/UnlockPage";
 import { ConsoleMorePage } from "./pages/MorePage";
 
 const ICONS: Record<TabName, LucideIcon> = {
@@ -32,6 +34,7 @@ const ICONS: Record<TabName, LucideIcon> = {
   [TabName.Certs]: Binary,
   [TabName.Log]: FileCode2,
   [TabName.Hide]: Ghost,
+  [TabName.Unlock]: KeyRound,
   [TabName.More]: SlidersHorizontal,
 };
 
@@ -41,14 +44,15 @@ export function ConsoleShell() {
   const loading = useAppSelector(selectStatusLoading);
   const resolved = useAppSelector(selectResolvedTheme);
   const { activeTab, switchTab, mounted, tabPending } = useActiveTab();
-  const { tabs, showHideTab } = useVisibleTabs();
+  const { tabs, showHideTab, showUnlockTab } = useVisibleTabs();
   const v = chrome;
 
   useImmersiveChrome(resolved, false, undefined, "/");
 
   useEffect(() => {
     if (!showHideTab && activeTab === TabName.Hide) switchTab(TabName.Home);
-  }, [showHideTab, activeTab, switchTab]);
+    if (!showUnlockTab && activeTab === TabName.Unlock) switchTab(TabName.Home);
+  }, [showHideTab, showUnlockTab, activeTab, switchTab]);
 
   const dockTabs = useMemo(
     () => tabs.map((t) => ({ key: t.key, label: v.tabs[t.key] })),
@@ -99,6 +103,15 @@ export function ConsoleShell() {
             className="pk-con-pane"
           >
             <ConsoleHidePage />
+          </TabPane>
+        ) : null}
+        {showUnlockTab ? (
+          <TabPane
+            active={activeTab === TabName.Unlock}
+            mounted={!!mounted[TabName.Unlock]}
+            className="pk-con-pane"
+          >
+            <ConsoleUnlockPage />
           </TabPane>
         ) : null}
         <TabPane

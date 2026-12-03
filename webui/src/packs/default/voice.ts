@@ -8,6 +8,7 @@ export const DEFAULT_VOICE = {
     [TabName.Certs]: "证书",
     [TabName.Log]: "日志",
     [TabName.Hide]: "隐藏",
+    [TabName.Unlock]: "增强",
     [TabName.More]: "更多",
   },
   home: {

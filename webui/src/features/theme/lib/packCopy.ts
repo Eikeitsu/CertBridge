@@ -134,6 +134,7 @@ export type PackChrome = {
   };
   log: { title: string; refresh: string; clear: string; empty: string };
   hide: { title: string; sub: string };
+  unlock: { title: string; sub: string };
   more: {
     title: string;
     appearance: string;
@@ -148,6 +149,7 @@ export function buildPackVoice(t: TFunction<"webui">): PackVoice {
     [TabName.Certs]: t("tabs.certs"),
     [TabName.Log]: t("tabs.log"),
     [TabName.Hide]: t("tabs.hide"),
+    [TabName.Unlock]: t("tabs.unlock"),
     [TabName.More]: t("tabs.more"),
   };
   return {
@@ -225,6 +227,8 @@ export function buildPackVoice(t: TFunction<"webui">): PackVoice {
       navMeta: t("more.navMeta"),
       showHideTitle: t("more.showHideTitle"),
       showHideDesc: t("more.showHideDesc"),
+      showUnlockTitle: t("more.showUnlockTitle"),
+      showUnlockDesc: t("more.showUnlockDesc"),
     },
     topbar: { showBrand: true, showDevice: true },
   };
@@ -239,6 +243,7 @@ export function buildPackChrome(t: TFunction<"webui">): PackChrome {
       [TabName.Certs]: t("tabs.certs"),
       [TabName.Log]: t("tabs.log"),
       [TabName.Hide]: t("tabs.hide"),
+      [TabName.Unlock]: t("tabs.unlock"),
       [TabName.More]: t("tabs.more"),
     },
     home: {
@@ -274,6 +279,10 @@ export function buildPackChrome(t: TFunction<"webui">): PackChrome {
     hide: {
       title: t("hide.introTitle"),
       sub: t("hide.introBody"),
+    },
+    unlock: {
+      title: t("unlock.introTitle"),
+      sub: t("unlock.introBody"),
     },
     more: {
       title: t("tabs.more"),

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **WebUI「增强」页**：新增底栏 Tab（默认隐藏）；更多 → 导航可显示；占位说明与隐藏页的角色分工（解钉引擎未接入）
+
 ## v5.2.1
 
 - **优化 AdGuard**：仅从用户库 `0f4ed297.*` 提升 Personal 到系统自定义；不代装 Intermediate；热挂载仍禁止 Intermediate 进系统

@@ -52,6 +52,8 @@ export const STORAGE_KEYS = {
   updateChannel: "cb_update_channel",
   /** 底栏是否显示「隐藏」页 */
   showHideTab: "cb_show_hide_tab",
+  /** 底栏是否显示「增强」页（解钉 / 抓包增强）；默认关 */
+  showUnlockTab: "cb_show_unlock_tab",
   uiLang: "cb_ui_lang",
 } as const;
 

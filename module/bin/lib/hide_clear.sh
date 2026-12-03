@@ -42,8 +42,6 @@ hide_try_ksud_umount_del() {
       ;;
     *) return 1 ;;
   esac
-  # 可选配置表：无子命令则静默失败
-  "$_ksud" umount-config del "$target" >/dev/null 2>&1 || true
   return 0
 }
 

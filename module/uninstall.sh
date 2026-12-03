@@ -23,16 +23,16 @@ if [ -x "$BINDIR/hot_mount.sh" ]; then
     log_warn "uninstall: hot unmount incomplete; reboot required"
 fi
 
-# 2) 隐藏协助：内核 umount / umount-config / SuSFS try_umount.txt / NoHello
+# 2) 隐藏协助：内核 umount / SuSFS try_umount.txt / NoHello
 if type hide_clear_applied >/dev/null 2>&1; then
   hide_clear_applied 2>/dev/null || true
   hide_cleanup_orphan_susfs_persist_dirs 2>/dev/null || true
   log_info "uninstall: hide assist cleared"
 else
-  # 未装隐藏组件时的兜底：仍尝试删常见 cacerts 路径的 ksud 登记
+  # 未装隐藏组件时的兜底：仍尝试删常见 cacerts 路径的内核 umount 登记
   _ksud=
-  for cand in /data/adb/ksu/bin/ksud /data/adb/ksud/bin/ksud /data/adb/ksu/ksud; do
-    [ -x "$cand" ] && _ksud="$cand" && break
+  for cand in /data/adb/ksud /data/adb/ksu/bin/ksud /data/adb/ksud/bin/ksud /data/adb/ksu/ksud; do
+    [ -f "$cand" ] && [ -x "$cand" ] && _ksud="$cand" && break
   done
   if [ -n "$_ksud" ]; then
     for target in \
@@ -41,14 +41,12 @@ else
       "$_ksud" umount remove "$target" >/dev/null 2>&1 || \
         "$_ksud" umount del "$target" >/dev/null 2>&1 || true
       "$_ksud" kernel umount del "$target" >/dev/null 2>&1 || true
-      "$_ksud" umount-config del "$target" >/dev/null 2>&1 || true
     done
     for apex_dir in /apex/com.android.conscrypt@*/cacerts; do
       [ -d "$apex_dir" ] || continue
       "$_ksud" umount remove "$apex_dir" >/dev/null 2>&1 || \
         "$_ksud" umount del "$apex_dir" >/dev/null 2>&1 || true
       "$_ksud" kernel umount del "$apex_dir" >/dev/null 2>&1 || true
-      "$_ksud" umount-config del "$apex_dir" >/dev/null 2>&1 || true
     done
     "$_ksud" umount save >/dev/null 2>&1 || true
   fi

@@ -243,6 +243,33 @@ find_live_app_cert() {
       fi
       return 1
       ;;
+    vnet)
+      # 包名 com.vnet.tech；开始抓包时「保存 CA.pem」→ 常见 Download/CA.pem
+      if path=$(_app_cert_first_existing \
+        "/data/user/0/com.vnet.tech/files/CA.pem" \
+        "/data/data/com.vnet.tech/files/CA.pem" \
+        "/storage/emulated/0/Android/data/com.vnet.tech/files/CA.pem" \
+        "/data/user/0/com.vnet.tech/files/ca.pem" \
+        "/data/data/com.vnet.tech/files/ca.pem" \
+        "/storage/emulated/0/Download/VNET.pem" \
+        "/storage/emulated/0/Download/VNET-CA.pem" \
+        "/storage/emulated/0/Download/VNETTECH.pem" \
+        "/storage/emulated/0/Download/CA.pem"); then
+        echo "$path"
+        return 0
+      fi
+      if path=$(_app_cert_via_pkg_proc com.vnet.tech "files/CA.pem" "files/ca.pem"); then
+        echo "$path"
+        return 0
+      fi
+      # shellcheck disable=SC2046
+      if path=$(_app_cert_find_named CA.pem $(_app_cert_pkg_roots com.vnet.tech)) || \
+         path=$(_app_cert_find_named ca.pem $(_app_cert_pkg_roots com.vnet.tech)); then
+        echo "$path"
+        return 0
+      fi
+      return 1
+      ;;
     *) return 1 ;;
   esac
 }
@@ -257,6 +284,7 @@ app_cert_label() {
     mitmproxy) echo "mitmproxy" ;;
     pcapdroid) echo "PCAPdroid" ;;
     httpglass) echo "HTTPGlass" ;;
+    vnet) echo "VNET" ;;
     *) echo "$1" ;;
   esac
 }
@@ -497,5 +525,5 @@ adguard_install_dual_certs() {
 }
 
 optional_custom_app_kinds() {
-  echo "httpcanary adguard charles mitmproxy pcapdroid httpglass"
+  echo "httpcanary adguard charles mitmproxy pcapdroid httpglass vnet"
 }

@@ -13,13 +13,14 @@ If an individual app still fails due to certificate pinning, see [LSPosed module
 | **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | Installation scan / WebUI preset → **custom** certificate                                                                                                                                                                                                 |
 | **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | Installation scan / WebUI preset; common `files/cacert.pem` or Download `PCAPdroid_CA.*`                                                                                                                                                                  |
 | **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | Installation scan / WebUI preset; certificate screen save → `Download/HTTPGlass-Root-CA.crt`                                                                                                                                                              |
+| **VNET**       | [vnet-tech.com](https://www.vnet-tech.com/)          | Installation scan / WebUI preset; start-capture save → `CA.pem` (app files first, then Download)                                                                                                                                                          |
 | **ADGuard**    | [adguard.com](https://adguard.com)                   | Install **both** certs into the **user** store in the app first; CertBridge only promotes **Personal** (`0f4ed297.*`) into system custom. **Intermediate stays in the user store**—not installed by us; hot mount never promotes it into the system store |
 
 When WebUI refreshes, it may also detect a current HttpCanary CA or AdGuard Personal already in the user store whose fingerprint has not been seen and offer to import/promote it.
 
 ## Manual import
 
-For Charles, mitmproxy, PCAPdroid, HTTPGlass, HttpCanary when not imported at installation, and similar tools:
+For Charles, mitmproxy, PCAPdroid, HTTPGlass, VNET, HttpCanary when not imported at installation, and similar tools:
 
 - Upload a PEM or DER file on WebUI's **Certificates** page.
 - Or place it under the module's `certs/custom/`; it will be merged at the next boot.

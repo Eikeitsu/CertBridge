@@ -88,7 +88,7 @@ sync_optional_custom_apps() {
 import_optional_app_preset() {
   kind="$1"
   case "$kind" in
-    httpcanary|adguard|charles|mitmproxy|pcapdroid|httpglass) ;;
+    httpcanary|adguard|charles|mitmproxy|pcapdroid|httpglass|vnet) ;;
     *)
       echo "error=invalid_preset"
       return 1

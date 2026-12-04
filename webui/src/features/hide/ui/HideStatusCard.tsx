@@ -51,6 +51,7 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
   const hideSusfsLkm = isFlagOn(status.hide_susfs_lkm);
   const hideKsud = isFlagOn(status.hide_ksud_umount);
   const hideNohello = isFlagOn(status.hide_nohello);
+  const hideFolkpatch = isFlagOn(status.hide_folkpatch);
   const hideKuFeat = isFlagOn(status.hide_kernel_umount_feature);
   const hideKuKnown = isFlagOn(status.hide_kernel_umount_feature_known);
   const znSupported = isFlagOn(status.zn_hide_supported);
@@ -71,7 +72,7 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
       : isFlagOn(status.service_probe);
   const metaParts = [status.hide_summary, status.zn_hide_summary].filter(Boolean);
   const meta = metaParts.length ? metaParts.join(" · ") : t("hide.status.deviceProbe");
-  const canRegister = hideSusfs || hideKsud || hideNohello;
+  const canRegister = hideSusfs || hideKsud || hideNohello || hideFolkpatch;
   const tryUmountLabel = hideProbing
     ? t("hide.status.probing")
     : hideApplied
@@ -119,6 +120,8 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
         }
         case "nohello":
           return t("hide.status.noHelloPointReady");
+        case "folkpatch":
+          return t("hide.status.folkpatchUmountReady");
         case "ksud":
           return t("hide.status.ksudReady");
         case "magisk_denylist":
@@ -141,6 +144,9 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
     }
     if (hideNohello) {
       push("nohello", labelOf("nohello"), statusOf("nohello"), "ok");
+    }
+    if (hideFolkpatch) {
+      push("folkpatch", labelOf("folkpatch"), statusOf("folkpatch"), "ok");
     }
     if (hideKsud) {
       push("ksud", labelOf("ksud"), statusOf("ksud"), "ok");
@@ -193,6 +199,7 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
     hideSusfsVersion,
     hideSusfsLkm,
     hideNohello,
+    hideFolkpatch,
     hideKsud,
     hideKuFeat,
     hideKuKnown,

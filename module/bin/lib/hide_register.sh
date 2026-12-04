@@ -369,6 +369,99 @@ $target"
   return 0
 }
 
+# FolkPatch UmountPATH：托管块内每行一条绝对路径
+hide_folkpatch_managed_paths() {
+  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
+  awk -v begin="$FOLKPATCH_BEGIN_MARK" -v end="$FOLKPATCH_END_MARK" '
+    $0 == begin { inblock=1; next }
+    $0 == end { inblock=0; next }
+    inblock {
+      line=$0
+      gsub(/\r/, "", line)
+      if (line ~ /^[ \t]*$/ || line ~ /^#/) next
+      if (line ~ /^\//) print line
+    }
+  ' "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null
+}
+
+hide_folkpatch_rewrite_managed() {
+  paths="$1"
+  mkdir -p "$FOLKPATCH_DIR" 2>/dev/null || return 1
+  tmp_all="$FOLKPATCH_UMOUNT_FILE.tmp.$$"
+  tmp_rest="$FOLKPATCH_UMOUNT_FILE.rest.$$"
+  hide_folkpatch_strip_managed "$FOLKPATCH_UMOUNT_FILE" "$tmp_rest"
+  {
+    if [ -s "$tmp_rest" ]; then
+      awk 'NF{p=1} p{print}' "$tmp_rest" | awk '
+        { lines[NR]=$0 }
+        END {
+          end=NR
+          while (end>0 && lines[end] ~ /^[[:space:]]*$/) end--
+          for (i=1;i<=end;i++) print lines[i]
+          if (end>0) print ""
+        }
+      '
+    fi
+    if [ -n "$paths" ]; then
+      echo "$FOLKPATCH_BEGIN_MARK"
+      printf '%s\n' "$paths" | while IFS= read -r p; do
+        [ -n "$p" ] || continue
+        case "$p" in
+          */) p=${p%/} ;;
+        esac
+        printf '%s\n' "$p"
+      done
+      echo "$FOLKPATCH_END_MARK"
+    fi
+  } >"$tmp_all" 2>/dev/null || {
+    rm -f "$tmp_all" "$tmp_rest"
+    return 1
+  }
+  mv -f "$tmp_all" "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null || {
+    rm -f "$tmp_all" "$tmp_rest"
+    return 1
+  }
+  rm -f "$tmp_rest" 2>/dev/null
+  return 0
+}
+
+hide_folkpatch_persist() {
+  target="$1"
+  [ -n "$target" ] || return 0
+  hide_folkpatch_available || return 0
+  case "$target" in
+    */) target=${target%/} ;;
+  esac
+  paths=
+  seen=0
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    if [ -z "$paths" ]; then
+      paths="$p"
+    else
+      paths="$paths
+$p"
+    fi
+    [ "$p" = "$target" ] && seen=1
+  done <<EOF
+$(hide_folkpatch_managed_paths)
+EOF
+  if [ "$seen" != "1" ]; then
+    if [ -z "$paths" ]; then
+      paths="$target"
+    else
+      paths="$paths
+$target"
+    fi
+  fi
+  hide_folkpatch_rewrite_managed "$paths" || {
+    log_warn "hide: FolkPatch UmountPATH write failed ($target)"
+    return 1
+  }
+  log_info "hide: FolkPatch UmountPATH registered ($target)"
+  return 0
+}
+
 hide_record_applied() {
   _add_path="${1:-}"
   case "$_add_path" in
@@ -497,14 +590,22 @@ hide_assist_for_target() {
     fi
   fi
 
+  # 5) FolkPatch Umount 服务（/data/adb/fp/UmountPATH，开机清理）
+  if hide_folkpatch_available; then
+    if hide_folkpatch_persist "$target"; then
+      live=1
+    fi
+  fi
+
   # 仅当场登记成功才标 hide_applied；只写文件不够；路径写入状态供 WebUI 展示
   if [ "$live" = "1" ]; then
     hide_record_applied "$target"
   elif [ "$file_ok" = "1" ]; then
     log_info "hide: path only in try_umount.txt ($target); need susfs4ksu module to re-apply at boot"
   elif ! hide_susfs_bin_present && ! hide_susfs_persist_dir_hint && \
-      ! hide_resolve_ksud >/dev/null 2>&1 && ! hide_nohello_available; then
-    log_warn "hide: hide_allow=1 but no SuSFS/ksud/NoHello; Magisk/APatch 请装 NoHello 或 ZygiskNext umount"
+      ! hide_resolve_ksud >/dev/null 2>&1 && ! hide_nohello_available && \
+      ! hide_folkpatch_available; then
+    log_warn "hide: hide_allow=1 but no SuSFS/ksud/NoHello/FolkPatch; Magisk/APatch 请装 NoHello 或开 FolkPatch Umount"
   fi
   return 0
 }
@@ -520,6 +621,7 @@ hide_assist_after_inject() {
     # 仅当本模块曾写过隐藏状态 / 托管规则时才清理，避免「装了但关着」每次开机无谓调 ksud
     if hide_read_applied 2>/dev/null || \
         { [ -f "$NOHELLO_UMOUNT_FILE" ] && grep -qF "$NOHELLO_BEGIN_MARK" "$NOHELLO_UMOUNT_FILE" 2>/dev/null; } || \
+        { [ -f "$FOLKPATCH_UMOUNT_FILE" ] && grep -qF "$FOLKPATCH_BEGIN_MARK" "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null; } || \
         { [ -f "$SUSFS_TRY_UMOUNT_FILE" ] && grep -qE '/cacerts$' "$SUSFS_TRY_UMOUNT_FILE" 2>/dev/null; }; then
       hide_clear_applied
     fi

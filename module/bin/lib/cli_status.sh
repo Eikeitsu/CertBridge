@@ -80,6 +80,7 @@ cmd_status() {
     hide_probe_cache_unset susfs_kernel 2>/dev/null || true
     hide_probe_cache_unset susfs_version 2>/dev/null || true
     hide_probe_cache_unset nohello 2>/dev/null || true
+    hide_probe_cache_unset folkpatch 2>/dev/null || true
     hide_probe_cache_unset ksud_feat 2>/dev/null || true
     # Root 分支指纹也可能随热更/换管理器变化
     rm -f "${ROOT_CACHE_FILE:-$STATEDIR/root-impl.cache}" 2>/dev/null || true

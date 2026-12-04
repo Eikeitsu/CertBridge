@@ -17,6 +17,11 @@ NOHELLO_DIR="${NOHELLO_DIR:-/data/adb/nohello}"
 NOHELLO_UMOUNT_FILE="${NOHELLO_UMOUNT_FILE:-$NOHELLO_DIR/umount}"
 NOHELLO_BEGIN_MARK="${NOHELLO_BEGIN_MARK:-# BEGIN CertBridge}"
 NOHELLO_END_MARK="${NOHELLO_END_MARK:-# END CertBridge}"
+# FolkPatch Umount 服务：开机读 /data/adb/fp/UmountPATH（每行一条绝对路径）
+FOLKPATCH_DIR="${FOLKPATCH_DIR:-/data/adb/fp}"
+FOLKPATCH_UMOUNT_FILE="${FOLKPATCH_UMOUNT_FILE:-$FOLKPATCH_DIR/UmountPATH}"
+FOLKPATCH_BEGIN_MARK="${FOLKPATCH_BEGIN_MARK:-# BEGIN CertBridge}"
+FOLKPATCH_END_MARK="${FOLKPATCH_END_MARK:-# END CertBridge}"
 HIDE_PROBE_CACHE="${HIDE_PROBE_CACHE:-$STATEDIR/hide-probe.cache}"
 # 完整 hide status 快照（供 --quick 首屏，避免「无助手」假象）
 HIDE_STATUS_CACHE="${HIDE_STATUS_CACHE:-$STATEDIR/hide-status.cache}"
@@ -284,6 +289,7 @@ hide_probe_cache_set() {
       [ "$key" = "ksud_umount" ] || echo "ksud_umount=0"
       # 勿预置 ksud_feat=0，否则尚未探测会被当成「已关」
       [ "$key" = "nohello" ] || echo "nohello=0"
+      [ "$key" = "folkpatch" ] || echo "folkpatch=0"
       echo "$key=$value"
     } >"$tmp" 2>/dev/null || {
       rm -f "$tmp"
@@ -611,6 +617,31 @@ hide_nohello_available() {
     ok=1
   fi
   [ "$ok" = "1" ] && hide_probe_cache_set nohello 1
+  [ "$ok" = "1" ]
+}
+
+# FolkPatch：管理器或已有 /data/adb/fp 时，可写 UmountPATH 供其 Umount 服务开机清理
+hide_folkpatch_available() {
+  cached=$(hide_probe_cache_get folkpatch 2>/dev/null) || cached=
+  if [ "$cached" = "1" ]; then
+    return 0
+  fi
+  ok=0
+  if [ -d "$FOLKPATCH_DIR" ]; then
+    ok=1
+  elif type _root_mgr_pkg_installed >/dev/null 2>&1 && \
+      _root_mgr_pkg_installed me.yuki.folk; then
+    ok=1
+  else
+    for _apd in /data/adb/ap/bin/apd /data/adb/apd; do
+      if [ -f "$_apd" ] && type _root_blob_has >/dev/null 2>&1 && \
+          { _root_blob_has "$_apd" 'folkpatch' || _root_blob_has "$_apd" 'me.yuki.folk'; }; then
+        ok=1
+        break
+      fi
+    done
+  fi
+  [ "$ok" = "1" ] && hide_probe_cache_set folkpatch 1
   [ "$ok" = "1" ]
 }
 

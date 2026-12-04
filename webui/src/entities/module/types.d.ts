@@ -93,6 +93,7 @@ export type ModuleStatus = {
   hide_susfs_lkm?: string;
   hide_ksud_umount?: string;
   hide_nohello?: string;
+  hide_folkpatch?: string;
   hide_kernel_umount_feature?: string;
   /** 1=已确认存在 KSU-Next 式 feature；0/空=不适用（SukiSU 等勿警告） */
   hide_kernel_umount_feature_known?: string;

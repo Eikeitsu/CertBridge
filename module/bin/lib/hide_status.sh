@@ -3,13 +3,14 @@
 # 隐藏栈探测与 WebUI 状态输出
 # 收集全部隐藏助手（可并存，无互斥优先级）。SuSFS 与 ZygiskNext 等可同时生效。
 #
-# detect_hide_assistants [susfs ksud nohello]
+# detect_hide_assistants [susfs ksud nohello folkpatch]
 #   可传入已探测的 0/1，避免 status 路径上重复跑 ksud/SuSFS。
 
 detect_hide_assistants() {
   _pre_s="${1-}"
   _pre_k="${2-}"
   _pre_n="${3-}"
+  _pre_f="${4-}"
 
   # 助手含 Shamiko / ZygiskNext 等可随时启停模块：每次实扫，不读 boot 整表缓存
 
@@ -35,6 +36,11 @@ detect_hide_assistants() {
     [ "$_pre_n" = "1" ] && _add nohello
   elif hide_nohello_available; then
     _add nohello
+  fi
+  if [ -n "$_pre_f" ]; then
+    [ "$_pre_f" = "1" ] && _add folkpatch
+  elif hide_folkpatch_available; then
+    _add folkpatch
   fi
 
   # 以下仅看模块目录 / Root 类型（轻量）
@@ -94,6 +100,7 @@ hide_provider_label() {
     shamiko) echo "Shamiko" ;;
     zygisk_assistant) echo "Zygisk Assistant" ;;
     nohello) echo "NoHello" ;;
+    folkpatch) echo "FolkPatch Umount" ;;
     magisk_denylist) echo "Magisk 排除列表" ;;
     ksu_umount) echo "KernelSU 卸载模块" ;;
     apatch_exclude) echo "APatch 排除修改" ;;
@@ -140,14 +147,15 @@ hide_tmpfs_label() {
   esac
 }
 
-# compose_hide_summary [assistants] [susfs] [ksud] [nohello]
+# compose_hide_summary [assistants] [susfs] [ksud] [nohello] [folkpatch]
 compose_hide_summary() {
   assistants="${1-}"
   _hs="${2-}"
   _hk="${3-}"
   _hn="${4-}"
+  _hf="${5-}"
   if [ -z "$assistants" ]; then
-    assistants=$(detect_hide_assistants "${_hs}" "${_hk}" "${_hn}")
+    assistants=$(detect_hide_assistants "${_hs}" "${_hk}" "${_hn}" "${_hf}")
   fi
   assistants_label=$(hide_assistants_label "$assistants")
   mount_label=$(hide_mount_mode_label)
@@ -157,14 +165,15 @@ compose_hide_summary() {
 
   summary="${mount_label} · 临时层 ${tmpfs_label}"
   if [ "$applied" = "1" ]; then
-    summary="${summary} · 已注册 SuSFS/内核/NoHello umount"
-  elif [ "$_hs" = "1" ] || [ "$_hk" = "1" ] || [ "$_hn" = "1" ]; then
+    summary="${summary} · 已注册 SuSFS/内核/NoHello/FolkPatch umount"
+  elif [ "$_hs" = "1" ] || [ "$_hk" = "1" ] || [ "$_hn" = "1" ] || [ "$_hf" = "1" ]; then
     summary="${summary} · 未登记（需重新注入或热挂载）"
-  elif [ -z "$_hs" ] && [ -z "$_hk" ] && [ -z "$_hn" ] && \
-      { hide_susfs_available || hide_ksud_kernel_umount_available || hide_nohello_available; }; then
+  elif [ -z "$_hs" ] && [ -z "$_hk" ] && [ -z "$_hn" ] && [ -z "$_hf" ] && \
+      { hide_susfs_available || hide_ksud_kernel_umount_available || \
+        hide_nohello_available || hide_folkpatch_available; }; then
     summary="${summary} · 未登记（需重新注入或热挂载）"
   else
-    summary="${summary} · 无法登记（无 SuSFS/ksud/NoHello）"
+    summary="${summary} · 无法登记（无 SuSFS/ksud/NoHello/FolkPatch）"
   fi
   summary="${summary} · 助手：${assistants_label}"
   echo "$summary"
@@ -189,7 +198,9 @@ hide_collect_registered_umount_paths() {
     if [ -n "$_tumount" ] && [ -f "$_tumount" ]; then
       grep -E '/cacerts$' "$_tumount" 2>/dev/null
     fi
-    # 3) 旧状态无 hide_paths 时：已 applied 则回落当前目标列表（展示用）
+    # 3) FolkPatch UmountPATH 托管块
+    hide_folkpatch_managed_paths 2>/dev/null
+    # 4) 旧状态无 hide_paths 时：已 applied 则回落当前目标列表（展示用）
     if hide_read_applied 2>/dev/null; then
       list_target_stores 2>/dev/null
     fi
@@ -220,6 +231,7 @@ emit_hide_status_quick() {
   echo "hide_susfs_lkm="
   echo "hide_ksud_umount="
   echo "hide_nohello="
+  echo "hide_folkpatch="
   echo "hide_kernel_umount_feature="
   echo "hide_kernel_umount_feature_known="
   echo "hide_try_umount_paths="
@@ -240,7 +252,7 @@ emit_hide_status_quick() {
 
 # hide_allow=0：不执行 ksud / ksu_susfs（减轻 Found KSU）。
 # SuSFS 只认 CLI 对话，关协助时不根据版本文件/模块目录猜（易假阳性）。
-# 结果写入调用方 _hs / _hk / _hn（脚本被 source，同 shell）。
+# 结果写入调用方 _hs / _hk / _hn / _hf（脚本被 source，同 shell）。
 hide_probe_presence_only() {
   _hs=0
   _hk=0
@@ -252,6 +264,8 @@ hide_probe_presence_only() {
   fi
   _hn=0
   hide_nohello_available && _hn=1
+  _hf=0
+  hide_folkpatch_available && _hf=1
   return 0
 }
 
@@ -278,6 +292,8 @@ emit_hide_status() {
     hide_ksud_kernel_umount_available && _hk=1
     _hn=0
     hide_nohello_available && _hn=1
+    _hf=0
+    hide_folkpatch_available && _hf=1
 
     if [ "$_hk" = "1" ] || hide_resolve_ksud >/dev/null 2>&1; then
       _ku_st=$(hide_ksud_umount_feature_probe 2>/dev/null) || _ku_st=n
@@ -308,10 +324,11 @@ emit_hide_status() {
   echo "hide_susfs_lkm=$_hsl"
   echo "hide_ksud_umount=$_hk"
   echo "hide_nohello=$_hn"
+  echo "hide_folkpatch=$_hf"
   echo "hide_kernel_umount_feature=$hide_ku"
   echo "hide_kernel_umount_feature_known=$hide_ku_known"
 
-  assistants=$(detect_hide_assistants "$_hs" "$_hk" "$_hn")
+  assistants=$(detect_hide_assistants "$_hs" "$_hk" "$_hn" "$_hf")
   echo "hide_assistants=$assistants"
   echo "hide_assistants_label=$(hide_assistants_label "$assistants")"
   provider=$(detect_hide_provider "$assistants")
@@ -326,7 +343,7 @@ emit_hide_status() {
     else
       echo "hide_applied=0"
     fi
-    echo "hide_summary=$(compose_hide_summary "$assistants" "$_hs" "$_hk" "$_hn")"
+    echo "hide_summary=$(compose_hide_summary "$assistants" "$_hs" "$_hk" "$_hn" "$_hf")"
   else
     echo "hide_try_umount_paths="
     echo "hide_applied=0"
@@ -346,6 +363,7 @@ emit_hide_status() {
     echo "hide_susfs_lkm=$_hsl"
     echo "hide_ksud_umount=$_hk"
     echo "hide_nohello=$_hn"
+    echo "hide_folkpatch=$_hf"
     echo "hide_kernel_umount_feature=$hide_ku"
     echo "hide_kernel_umount_feature_known=$hide_ku_known"
     echo "hide_assistants=$assistants"
@@ -355,7 +373,7 @@ emit_hide_status() {
     if hide_assist_enabled; then
       echo "hide_try_umount_paths=${hide_paths:-}"
       if hide_read_applied; then echo "hide_applied=1"; else echo "hide_applied=0"; fi
-      echo "hide_summary=$(compose_hide_summary "$assistants" "$_hs" "$_hk" "$_hn")"
+      echo "hide_summary=$(compose_hide_summary "$assistants" "$_hs" "$_hk" "$_hn" "$_hf")"
     else
       echo "hide_try_umount_paths="
       echo "hide_applied=0"

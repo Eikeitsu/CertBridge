@@ -127,6 +127,7 @@ export const HIDE_PROVIDER_LABELS: Record<string, string> = {
   shamiko: "mount.providers.shamiko",
   zygisk_assistant: "mount.providers.zygiskAssistant",
   nohello: "mount.providers.nohello",
+  folkpatch: "mount.providers.folkpatch",
   magisk_denylist: "mount.providers.magiskDenylist",
   ksu_umount: "mount.providers.ksuUmount",
   apatch_exclude: "mount.providers.apatchExclude",

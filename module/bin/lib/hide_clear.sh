@@ -8,6 +8,7 @@ hide_clear_applied() {
   hide_unregister_kernel_try_umount_all 2>/dev/null || true
   hide_unpersist_all_try_umount
   hide_nohello_unpersist_all
+  hide_folkpatch_unpersist_all
   # 有 umount save 时落盘，避免下次 apply 灌回已删路径
   if type hide_ksud_umount_persist >/dev/null 2>&1; then
     hide_ksud_umount_persist 2>/dev/null || true
@@ -125,6 +126,49 @@ EOF
 hide_nohello_unpersist_all() {
   [ -f "$NOHELLO_UMOUNT_FILE" ] || return 0
   hide_nohello_rewrite_managed ""
+}
+
+# 从 FolkPatch UmountPATH 去掉本模块托管块，保留用户其它路径
+hide_folkpatch_strip_managed() {
+  src="$1"
+  dest="$2"
+  [ -f "$src" ] || {
+    : >"$dest"
+    return 0
+  }
+  awk -v begin="$FOLKPATCH_BEGIN_MARK" -v end="$FOLKPATCH_END_MARK" '
+    $0 == begin { skip=1; next }
+    $0 == end { skip=0; next }
+    !skip { print }
+  ' "$src" >"$dest" 2>/dev/null || cp -f "$src" "$dest" 2>/dev/null
+}
+
+hide_folkpatch_unpersist() {
+  target="$1"
+  [ -n "$target" ] || return 0
+  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
+  case "$target" in
+    */) target=${target%/} ;;
+  esac
+  paths=
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    [ "$p" = "$target" ] && continue
+    if [ -z "$paths" ]; then
+      paths="$p"
+    else
+      paths="$paths
+$p"
+    fi
+  done <<EOF
+$(hide_folkpatch_managed_paths)
+EOF
+  hide_folkpatch_rewrite_managed "$paths"
+}
+
+hide_folkpatch_unpersist_all() {
+  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
+  hide_folkpatch_rewrite_managed ""
 }
 
 hide_unpersist_try_umount() {

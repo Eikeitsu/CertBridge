@@ -14,4 +14,4 @@ CertBridge **CI channel**: update manifest and module zips on the **same** branc
 
 Stable / release channel remains GitHub Pages (`update.json` + `releases/`).
 
-Last: 5.2.1.ci.332 @ 3dbd9d0c48250954202c9bde78456cfd36859d0d
+Last: 5.2.1.ci.334 @ 6ac17d32d4d327a57a2acab15a17644f9f1d103f

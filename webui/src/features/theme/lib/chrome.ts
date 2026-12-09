@@ -78,8 +78,8 @@ export function pinSafeInsets(force = false): void {
   probe.setAttribute("aria-hidden", "true");
   probe.style.cssText =
     "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
-    "padding-top:var(--window-inset-top, env(safe-area-inset-top, 0px));" +
-    "padding-bottom:var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));";
+    "padding-top:var(--window-inset-top, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));" +
+    "padding-bottom:var(--window-inset-bottom, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));";
   document.body.appendChild(probe);
   const computed = getComputedStyle(probe);
   const top = computed.paddingTop;
@@ -115,11 +115,6 @@ function scheduleInsetRestore(): void {
 function applyNativeBars(bg: string, lightContentIcons: boolean): void {
   const host = readChromeHost();
   try {
-    // WebUI-X：请求内容延伸到系统栏；CSS 侧再用 inset 变量垫开顶/底栏
-    host?.setInsets?.(
-      "padding-top:var(--window-inset-top, env(safe-area-inset-top, 0px));" +
-        "padding-bottom:var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));",
-    );
     // light=true → 深色图标（浅底）；light=false → 浅色图标（深底）
     host?.setStatusBarColor?.(bg, lightContentIcons);
     host?.setNavigationBarColor?.(bg, lightContentIcons);

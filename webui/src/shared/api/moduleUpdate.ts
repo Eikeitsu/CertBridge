@@ -1,5 +1,5 @@
 /** WebUI：下载模块 zip → 无人值守 CLI 刷入（失败再打开管理器）。 */
-import { exec } from "./ksu";
+import { exec, io, spawnExec } from "./ksu";
 import { PATHS } from "@/shared/config/paths";
 import { toChannelAssetUrl } from "@/shared/lib/updateChannel";
 import i18n from "@/shared/i18n";
@@ -68,6 +68,17 @@ function clampPercent(n: number): number {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
 
+function bytesToBase64(slice: Uint8Array): string {
+  const parts: string[] = [];
+  const step = 0x8000;
+  for (let i = 0; i < slice.length; i += step) {
+    parts.push(
+      String.fromCharCode(...slice.subarray(i, Math.min(i + step, slice.length))),
+    );
+  }
+  return btoa(parts.join(""));
+}
+
 async function writeBinaryFile(
   dest: string,
   data: ArrayBuffer,
@@ -75,16 +86,47 @@ async function writeBinaryFile(
 ): Promise<boolean> {
   const bytes = new Uint8Array(data);
   const dir = dest.replace(/\/[^/]+$/, "");
-  const init = await exec(`mkdir -p '${dir}' && : > '${dest}' && echo ok`, 10_000);
+  const total = Math.max(1, bytes.length);
+
+  if (io.support) {
+    try {
+      const dirFile = io.File(dir);
+      if (!dirFile.exists()) dirFile.mkdirs();
+      const stream = io.FileOutputStream();
+      const id = stream.open(dest, false);
+      if (id) {
+        try {
+          const ioChunk = 1024 * 1024;
+          for (let i = 0; i < bytes.length; i += ioChunk) {
+            const slice = bytes.subarray(i, Math.min(i + ioChunk, bytes.length));
+            if (!stream.write(id, bytesToBase64(slice))) {
+              return false;
+            }
+            const written = Math.min(i + slice.length, total);
+            onProgress?.({
+              phase: "write",
+              percent: clampPercent(55 + (written / total) * 25),
+              detail: `${written}/${total}`,
+            });
+          }
+          stream.flush(id);
+        } finally {
+          stream.close(id);
+        }
+        return io.File(dest).length() > 0;
+      }
+    } catch {
+      /* fall back to shell writer */
+    }
+  }
+
+  const init = await spawnExec(`mkdir -p '${dir}' && : > '${dest}' && echo ok`, 10_000);
   if (!(init.stdout || "").includes("ok")) return false;
   const chunk = 18 * 1024;
-  const total = Math.max(1, bytes.length);
   for (let i = 0; i < bytes.length; i += chunk) {
     const slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));
-    let bin = "";
-    for (let j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]!);
-    const b64 = btoa(bin);
-    const r = await exec(`echo '${b64}' | base64 -d >> '${dest}'`, 60_000);
+    const b64 = bytesToBase64(slice);
+    const r = await spawnExec(`echo '${b64}' | base64 -d >> '${dest}'`, 60_000);
     if (r.errno === -1) return false;
     const written = Math.min(i + slice.length, total);
     onProgress?.({
@@ -181,7 +223,7 @@ async function downloadZip(
     `[ "$OK" = 1 ] && [ -s ${z} ] || { echo error=download_failed; exit 0; }`,
     `echo downloaded=1`,
   ].join("\n");
-  const r = await exec(script, 240_000);
+  const r = await spawnExec(script, 240_000);
   const out = `${r.stdout || ""}\n${r.stderr || ""}`.trim();
   if (/error=download_failed/.test(out) || !/downloaded=1/.test(out)) {
     return { ok: false, detail: out };
@@ -204,7 +246,7 @@ async function installModuleCli(zip: string): Promise<{ ok: boolean; detail: str
   const logs: string[] = [];
   for (const cmd of attempts) {
     logs.push(`$ ${cmd}`);
-    const r = await exec(cmd, INSTALL_TIMEOUT_MS);
+    const r = await spawnExec(cmd, INSTALL_TIMEOUT_MS);
     const out = `${r.stdout || ""}\n${r.stderr || ""}`.trim();
     if (out) logs.push(out);
     logs.push(`# exit=${r.errno}`);

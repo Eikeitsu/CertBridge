@@ -9,6 +9,7 @@
   "ignores": [
     "**/node_modules/**",
     "**/.build/**",
+    "**/.cursor/**",
     "**/legacy/**",
     "**/archives/**",
     "**/docs/.vitepress/dist/**",

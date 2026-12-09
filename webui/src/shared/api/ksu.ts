@@ -1,16 +1,27 @@
+import {
+  exec as ksuExec,
+  io,
+  isKsuWebui,
+  pm,
+  spawn as ksuSpawn,
+  toast as ksuToast,
+} from "kernelsu-alt";
 import type { ExecResult } from "@/entities/module/types";
 import { CLI_TIMEOUT_MS } from "@/shared/config/constants";
 import { haptic, type HapticKind } from "@/shared/lib/haptic";
 import { showSnack, type SnackTone } from "@/shared/lib/snack";
 
+export { io, pm };
+
 type KsuBridge = {
   exec: (cmd: string, optsOrCb: string | object, cb?: string) => void;
+  spawn?: unknown;
   toast?: (msg: string) => void;
 };
 
 /**
  * SukiSU / KernelSU / MMRL 可能把桥挂在全局绑定或 window.* 上；
- * IIFE 里只写 `ksu` 在部分 WebView 会读不到，必须同时查 window。
+ * 优先标准 kernelsu-alt，非标桥名（$CertBridge / mmrl）作为兜底。
  */
 export function getBridge(): KsuBridge | undefined {
   const win = window as unknown as Window & Record<string, unknown>;
@@ -34,7 +45,7 @@ export function getBridge(): KsuBridge | undefined {
 }
 
 export function hasBridge(): boolean {
-  return Boolean(getBridge());
+  return isKsuWebui() || Boolean(getBridge());
 }
 
 export function exec(
@@ -52,6 +63,23 @@ export function exec(
     const timer = window.setTimeout(() => {
       finish({ errno: -2, stdout: "", stderr: "timeout" });
     }, timeoutMs);
+
+    if (isKsuWebui()) {
+      ksuExec(cmd)
+        .then((res) => {
+          clearTimeout(timer);
+          finish({
+            errno: typeof res.errno === "number" ? res.errno : 0,
+            stdout: res.stdout == null ? "" : String(res.stdout),
+            stderr: res.stderr == null ? "" : String(res.stderr),
+          });
+        })
+        .catch((error: unknown) => {
+          clearTimeout(timer);
+          finish({ errno: -1, stdout: "", stderr: String(error) });
+        });
+      return;
+    }
 
     const bridge = getBridge();
     if (!bridge) {
@@ -86,6 +114,59 @@ export function exec(
   });
 }
 
+/**
+ * 非阻塞执行长耗时 shell 命令（底层使用 kernelsu-alt 的 spawn，避免冻结 WebUI 界面）。
+ * 不支持 spawn 时自动降级到 exec。
+ */
+export function spawnExec(
+  cmd: string,
+  timeoutMs: number = CLI_TIMEOUT_MS.DEFAULT,
+): Promise<ExecResult> {
+  if (!isKsuWebui()) {
+    return exec(cmd, timeoutMs);
+  }
+  const rawKsu = (globalThis as unknown as { ksu?: { spawn?: unknown } }).ksu;
+  if (typeof rawKsu?.spawn !== "function") {
+    return exec(cmd, timeoutMs);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let stdout = "";
+    let stderr = "";
+    const finish = (result: ExecResult) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const timer = window.setTimeout(() => {
+      finish({ errno: -2, stdout, stderr: stderr || "timeout" });
+    }, timeoutMs);
+
+    try {
+      const child = ksuSpawn("sh", ["-c", cmd]);
+      child.stdout.on("data", (chunk: string) => {
+        stdout += chunk;
+      });
+      child.stderr.on("data", (chunk: string) => {
+        stderr += chunk;
+      });
+      child.on("exit", (code: number) => {
+        clearTimeout(timer);
+        finish({ errno: typeof code === "number" ? code : 0, stdout, stderr });
+      });
+      child.on("error", (err: Error) => {
+        clearTimeout(timer);
+        finish({ errno: -1, stdout, stderr: stderr || String(err) });
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      finish({ errno: -1, stdout, stderr: String(error) });
+    }
+  });
+}
+
 export function openUrl(url: string): Promise<ExecResult> {
   const safe = String(url || "").replace(/'/g, "");
   return exec(`am start -a android.intent.action.VIEW -d '${safe}' >/dev/null 2>&1`);
@@ -94,6 +175,14 @@ export function openUrl(url: string): Promise<ExecResult> {
 export function toast(message: string, tone: SnackTone = "info") {
   const kind: HapticKind = tone === "bad" ? "error" : tone === "ok" ? "success" : "light";
   haptic(kind);
+  if (isKsuWebui()) {
+    try {
+      ksuToast(message);
+      return;
+    } catch {
+      /* fall through to in-app snack */
+    }
+  }
   const bridge = getBridge();
   if (typeof bridge?.toast === "function") {
     try {

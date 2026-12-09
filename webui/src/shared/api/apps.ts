@@ -1,4 +1,4 @@
-import { exec, getBridge } from "@/shared/api/ksu";
+import { pm, spawnExec } from "@/shared/api/ksu";
 import { CLI_TIMEOUT_MS } from "@/shared/config/constants";
 
 export type AppEntry = {
@@ -49,7 +49,7 @@ async function labelsFromDumpsys(pkgs: string[]): Promise<Map<string, string>> {
   if (!capped.length) return map;
   try {
     const quoted = capped.map((p) => `'${p.replace(/'/g, "")}'`).join(" ");
-    const result = await exec(
+    const result = await spawnExec(
       `for p in ${quoted}; do ` +
         `echo "__PKG__$p"; ` +
         `dumpsys package "$p" 2>/dev/null | grep -m1 'applicationLabel=' || true; ` +
@@ -90,26 +90,15 @@ function toEntries(pkgs: string[], labels: Map<string, string>): AppEntry[] {
  */
 export async function listInstalledApps(): Promise<AppEntry[]> {
   let pkgs: string[] = [];
-  const bridge = getBridge() as
-    | (ReturnType<typeof getBridge> & {
-        listUserPackages?: () => string;
-        listAllPackages?: () => string;
-        getPackagesInfo?: (pkgsJson: string) => string;
-      })
-    | undefined;
 
   try {
-    if (bridge?.listUserPackages) {
-      pkgs = JSON.parse(bridge.listUserPackages() || "[]") as string[];
-    } else if (bridge?.listAllPackages) {
-      pkgs = JSON.parse(bridge.listAllPackages() || "[]") as string[];
-    }
+    pkgs = await pm.listPackages("user");
   } catch {
     pkgs = [];
   }
 
   if (!Array.isArray(pkgs) || !pkgs.length) {
-    const result = await exec(
+    const result = await spawnExec(
       `pm list packages -3 2>/dev/null | sed 's/^package://' | sort`,
       CLI_TIMEOUT_MS.IMPORT,
     );
@@ -124,21 +113,18 @@ export async function listInstalledApps(): Promise<AppEntry[]> {
 
   let labels = new Map<string, string>();
   try {
-    if (bridge?.getPackagesInfo) {
-      const chunk = 80;
-      const infos: PackageInfo[] = [];
-      for (let i = 0; i < pkgs.length; i += chunk) {
-        const part = pkgs.slice(i, i + chunk);
-        try {
-          const raw = bridge.getPackagesInfo(JSON.stringify(part)) || "[]";
-          const parsed = JSON.parse(raw) as PackageInfo[];
-          if (Array.isArray(parsed)) infos.push(...parsed);
-        } catch {
-          /* continue */
-        }
+    const chunk = 80;
+    const infos: PackageInfo[] = [];
+    for (let i = 0; i < pkgs.length; i += chunk) {
+      const part = pkgs.slice(i, i + chunk);
+      try {
+        const parsed = await pm.getPackagesInfo(part);
+        if (Array.isArray(parsed)) infos.push(...parsed);
+      } catch {
+        /* continue */
       }
-      labels = labelMapFromInfos(infos);
     }
+    labels = labelMapFromInfos(infos);
   } catch {
     /* fall through */
   }

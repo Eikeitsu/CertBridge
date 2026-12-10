@@ -52,6 +52,7 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
   const hideKsud = isFlagOn(status.hide_ksud_umount);
   const hideNohello = isFlagOn(status.hide_nohello);
   const hideFolkpatch = isFlagOn(status.hide_folkpatch);
+  const hideFolkpatchService = isFlagOn(status.hide_folkpatch_service);
   const hideKuFeat = isFlagOn(status.hide_kernel_umount_feature);
   const hideKuKnown = isFlagOn(status.hide_kernel_umount_feature_known);
   const znSupported = isFlagOn(status.zn_hide_supported);
@@ -121,7 +122,9 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
         case "nohello":
           return t("hide.status.noHelloPointReady");
         case "folkpatch":
-          return t("hide.status.folkpatchUmountReady");
+          return hideFolkpatchService
+            ? t("hide.status.folkpatchUmountOn")
+            : t("hide.status.folkpatchUmountOff");
         case "ksud":
           return t("hide.status.ksudReady");
         case "magisk_denylist":
@@ -146,7 +149,12 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
       push("nohello", labelOf("nohello"), statusOf("nohello"), "ok");
     }
     if (hideFolkpatch) {
-      push("folkpatch", labelOf("folkpatch"), statusOf("folkpatch"), "ok");
+      push(
+        "folkpatch",
+        labelOf("folkpatch"),
+        statusOf("folkpatch"),
+        hideFolkpatchService ? "ok" : "warn",
+      );
     }
     if (hideKsud) {
       push("ksud", labelOf("ksud"), statusOf("ksud"), "ok");
@@ -200,6 +208,7 @@ export function HideStatusCard({ variant = "list", title }: HideStatusCardProps)
     hideSusfsLkm,
     hideNohello,
     hideFolkpatch,
+    hideFolkpatchService,
     hideKsud,
     hideKuFeat,
     hideKuKnown,

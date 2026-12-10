@@ -232,6 +232,7 @@ emit_hide_status_quick() {
   echo "hide_ksud_umount="
   echo "hide_nohello="
   echo "hide_folkpatch="
+  echo "hide_folkpatch_service="
   echo "hide_kernel_umount_feature="
   echo "hide_kernel_umount_feature_known="
   echo "hide_try_umount_paths="
@@ -319,12 +320,16 @@ emit_hide_status() {
     _hsl=0
   fi
 
+  _hfs=0
+  [ "$_hf" = "1" ] && [ -f "$FOLKPATCH_SERVICE_FILE" ] && _hfs=1
+
   echo "hide_susfs=$_hs"
   echo "hide_susfs_version=${_hsv:-}"
   echo "hide_susfs_lkm=$_hsl"
   echo "hide_ksud_umount=$_hk"
   echo "hide_nohello=$_hn"
   echo "hide_folkpatch=$_hf"
+  echo "hide_folkpatch_service=$_hfs"
   echo "hide_kernel_umount_feature=$hide_ku"
   echo "hide_kernel_umount_feature_known=$hide_ku_known"
 
@@ -364,6 +369,7 @@ emit_hide_status() {
     echo "hide_ksud_umount=$_hk"
     echo "hide_nohello=$_hn"
     echo "hide_folkpatch=$_hf"
+    echo "hide_folkpatch_service=$_hfs"
     echo "hide_kernel_umount_feature=$hide_ku"
     echo "hide_kernel_umount_feature_known=$hide_ku_known"
     echo "hide_assistants=$assistants"

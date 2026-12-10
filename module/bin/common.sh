@@ -126,6 +126,7 @@ certbridge_load_libs_runtime() {
       echo "hide_ksud_umount=0"
       echo "hide_nohello=0"
       echo "hide_folkpatch=0"
+      echo "hide_folkpatch_service=0"
       echo "hide_assistants=none"
       echo "hide_assistants_label=$(i18n_msg status.hide_provider_none 2>/dev/null || echo none)"
       echo "hide_provider=none"

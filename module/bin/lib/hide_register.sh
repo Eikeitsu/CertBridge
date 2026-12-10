@@ -369,60 +369,42 @@ $target"
   return 0
 }
 
-# FolkPatch UmountPATH：托管块内每行一条绝对路径
-hide_folkpatch_managed_paths() {
+# FolkPatch 挂载清理（UmountPATH）：无注释行，托管列表记在 $FOLKPATCH_MANAGED_STATE
+hide_folkpatch_service_enabled() {
+  [ -f "$FOLKPATCH_SERVICE_FILE" ]
+}
+
+hide_folkpatch_read_all_paths() {
   [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
-  awk -v begin="$FOLKPATCH_BEGIN_MARK" -v end="$FOLKPATCH_END_MARK" '
-    $0 == begin { inblock=1; next }
-    $0 == end { inblock=0; next }
-    inblock {
+  awk '
+    {
       line=$0
       gsub(/\r/, "", line)
-      if (line ~ /^[ \t]*$/ || line ~ /^#/) next
+      sub(/^[ \t]+/, "", line)
+      sub(/[ \t]+$/, "", line)
       if (line ~ /^\//) print line
     }
   ' "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null
 }
 
-hide_folkpatch_rewrite_managed() {
-  paths="$1"
-  mkdir -p "$FOLKPATCH_DIR" 2>/dev/null || return 1
-  tmp_all="$FOLKPATCH_UMOUNT_FILE.tmp.$$"
-  tmp_rest="$FOLKPATCH_UMOUNT_FILE.rest.$$"
-  hide_folkpatch_strip_managed "$FOLKPATCH_UMOUNT_FILE" "$tmp_rest"
-  {
-    if [ -s "$tmp_rest" ]; then
-      awk 'NF{p=1} p{print}' "$tmp_rest" | awk '
-        { lines[NR]=$0 }
-        END {
-          end=NR
-          while (end>0 && lines[end] ~ /^[[:space:]]*$/) end--
-          for (i=1;i<=end;i++) print lines[i]
-          if (end>0) print ""
-        }
-      '
-    fi
-    if [ -n "$paths" ]; then
-      echo "$FOLKPATCH_BEGIN_MARK"
-      printf '%s\n' "$paths" | while IFS= read -r p; do
-        [ -n "$p" ] || continue
-        case "$p" in
-          */) p=${p%/} ;;
-        esac
-        printf '%s\n' "$p"
-      done
-      echo "$FOLKPATCH_END_MARK"
-    fi
-  } >"$tmp_all" 2>/dev/null || {
-    rm -f "$tmp_all" "$tmp_rest"
-    return 1
-  }
-  mv -f "$tmp_all" "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null || {
-    rm -f "$tmp_all" "$tmp_rest"
-    return 1
-  }
-  rm -f "$tmp_rest" 2>/dev/null
-  return 0
+hide_folkpatch_managed_paths() {
+  [ -f "$FOLKPATCH_MANAGED_STATE" ] || return 0
+  awk '
+    {
+      line=$0
+      gsub(/\r/, "", line)
+      if (line ~ /^\//) print line
+    }
+  ' "$FOLKPATCH_MANAGED_STATE" 2>/dev/null
+}
+
+hide_folkpatch_write_paths() {
+  _paths="$1"
+  _enabled=false
+  hide_folkpatch_service_enabled && _enabled=true
+
+  _apd=$(hide_resolve_folkpatch_apd 2>/dev/null) || return 1
+  "$_apd" mount-cleanup save "$_enabled" "$_paths" >/dev/null 2>&1
 }
 
 hide_folkpatch_persist() {
@@ -432,33 +414,27 @@ hide_folkpatch_persist() {
   case "$target" in
     */) target=${target%/} ;;
   esac
-  paths=
-  seen=0
-  while IFS= read -r p; do
-    [ -n "$p" ] || continue
-    if [ -z "$paths" ]; then
-      paths="$p"
-    else
-      paths="$paths
-$p"
-    fi
-    [ "$p" = "$target" ] && seen=1
-  done <<EOF
-$(hide_folkpatch_managed_paths)
-EOF
-  if [ "$seen" != "1" ]; then
-    if [ -z "$paths" ]; then
-      paths="$target"
-    else
-      paths="$paths
-$target"
-    fi
+  # apd mount-cleanup 禁止 /proc /sys /dev /data /data/adb 及其子路径
+  case "$target" in
+    /proc|/proc/*|/sys|/sys/*|/dev|/dev/*|/data|/data/adb|/data/adb/*|"") return 0 ;;
+  esac
+
+  mkdir -p "$STATEDIR" 2>/dev/null
+  if ! grep -qxF "$target" "$FOLKPATCH_MANAGED_STATE" 2>/dev/null; then
+    printf '%s\n' "$target" >>"$FOLKPATCH_MANAGED_STATE" 2>/dev/null || true
   fi
-  hide_folkpatch_rewrite_managed "$paths" || {
-    log_warn "hide: FolkPatch UmountPATH write failed ($target)"
+
+  paths=$(
+    {
+      hide_folkpatch_read_all_paths
+      printf '%s\n' "$target"
+    } | awk 'NF && !seen[$0]++'
+  )
+  hide_folkpatch_write_paths "$paths" || {
+    log_warn "hide: FolkPatch mount-cleanup save failed ($target)"
     return 1
   }
-  log_info "hide: FolkPatch UmountPATH registered ($target)"
+  log_info "hide: FolkPatch mount-cleanup registered ($target)"
   return 0
 }
 
@@ -621,7 +597,7 @@ hide_assist_after_inject() {
     # 仅当本模块曾写过隐藏状态 / 托管规则时才清理，避免「装了但关着」每次开机无谓调 ksud
     if hide_read_applied 2>/dev/null || \
         { [ -f "$NOHELLO_UMOUNT_FILE" ] && grep -qF "$NOHELLO_BEGIN_MARK" "$NOHELLO_UMOUNT_FILE" 2>/dev/null; } || \
-        { [ -f "$FOLKPATCH_UMOUNT_FILE" ] && grep -qF "$FOLKPATCH_BEGIN_MARK" "$FOLKPATCH_UMOUNT_FILE" 2>/dev/null; } || \
+        [ -f "$FOLKPATCH_MANAGED_STATE" ] || \
         { [ -f "$SUSFS_TRY_UMOUNT_FILE" ] && grep -qE '/cacerts$' "$SUSFS_TRY_UMOUNT_FILE" 2>/dev/null; }; then
       hide_clear_applied
     fi

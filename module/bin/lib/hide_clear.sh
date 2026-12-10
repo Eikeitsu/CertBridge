@@ -128,47 +128,28 @@ hide_nohello_unpersist_all() {
   hide_nohello_rewrite_managed ""
 }
 
-# 从 FolkPatch UmountPATH 去掉本模块托管块，保留用户其它路径
-hide_folkpatch_strip_managed() {
-  src="$1"
-  dest="$2"
-  [ -f "$src" ] || {
-    : >"$dest"
-    return 0
-  }
-  awk -v begin="$FOLKPATCH_BEGIN_MARK" -v end="$FOLKPATCH_END_MARK" '
-    $0 == begin { skip=1; next }
-    $0 == end { skip=0; next }
-    !skip { print }
-  ' "$src" >"$dest" 2>/dev/null || cp -f "$src" "$dest" 2>/dev/null
-}
-
 hide_folkpatch_unpersist() {
   target="$1"
   [ -n "$target" ] || return 0
-  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
   case "$target" in
     */) target=${target%/} ;;
   esac
-  paths=
-  while IFS= read -r p; do
-    [ -n "$p" ] || continue
-    [ "$p" = "$target" ] && continue
-    if [ -z "$paths" ]; then
-      paths="$p"
-    else
-      paths="$paths
-$p"
-    fi
-  done <<EOF
-$(hide_folkpatch_managed_paths)
-EOF
-  hide_folkpatch_rewrite_managed "$paths"
+  if [ -f "$FOLKPATCH_MANAGED_STATE" ]; then
+    _tmp="$FOLKPATCH_MANAGED_STATE.tmp.$$"
+    grep -vxF "$target" "$FOLKPATCH_MANAGED_STATE" >"$_tmp" 2>/dev/null || : >"$_tmp"
+    mv -f "$_tmp" "$FOLKPATCH_MANAGED_STATE" 2>/dev/null || rm -f "$_tmp"
+  fi
+  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
+  _rest=$(hide_folkpatch_read_all_paths | grep -vxF "$target")
+  hide_folkpatch_write_paths "$_rest" 2>/dev/null || true
 }
 
 hide_folkpatch_unpersist_all() {
-  [ -f "$FOLKPATCH_UMOUNT_FILE" ] || return 0
-  hide_folkpatch_rewrite_managed ""
+  if [ -f "$FOLKPATCH_UMOUNT_FILE" ] && [ -f "$FOLKPATCH_MANAGED_STATE" ]; then
+    _rest=$(hide_folkpatch_read_all_paths | grep -vxFf "$FOLKPATCH_MANAGED_STATE" 2>/dev/null || true)
+    hide_folkpatch_write_paths "$_rest" 2>/dev/null || true
+  fi
+  rm -f "$FOLKPATCH_MANAGED_STATE" 2>/dev/null
 }
 
 hide_unpersist_try_umount() {

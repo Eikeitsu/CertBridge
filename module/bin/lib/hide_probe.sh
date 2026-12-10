@@ -17,11 +17,11 @@ NOHELLO_DIR="${NOHELLO_DIR:-/data/adb/nohello}"
 NOHELLO_UMOUNT_FILE="${NOHELLO_UMOUNT_FILE:-$NOHELLO_DIR/umount}"
 NOHELLO_BEGIN_MARK="${NOHELLO_BEGIN_MARK:-# BEGIN CertBridge}"
 NOHELLO_END_MARK="${NOHELLO_END_MARK:-# END CertBridge}"
-# FolkPatch Umount 服务：开机读 /data/adb/fp/UmountPATH（每行一条绝对路径）
-FOLKPATCH_DIR="${FOLKPATCH_DIR:-/data/adb/fp}"
+# FolkPatch 挂载清理：/data/adb/ap/UmountPATH（走 apd mount-cleanup save；禁止 # 注释行）
+FOLKPATCH_DIR="${FOLKPATCH_DIR:-/data/adb/ap}"
 FOLKPATCH_UMOUNT_FILE="${FOLKPATCH_UMOUNT_FILE:-$FOLKPATCH_DIR/UmountPATH}"
-FOLKPATCH_BEGIN_MARK="${FOLKPATCH_BEGIN_MARK:-# BEGIN CertBridge}"
-FOLKPATCH_END_MARK="${FOLKPATCH_END_MARK:-# END CertBridge}"
+FOLKPATCH_SERVICE_FILE="${FOLKPATCH_SERVICE_FILE:-$FOLKPATCH_DIR/umount_service}"
+FOLKPATCH_MANAGED_STATE="${FOLKPATCH_MANAGED_STATE:-$STATEDIR/folkpatch-umount.list}"
 HIDE_PROBE_CACHE="${HIDE_PROBE_CACHE:-$STATEDIR/hide-probe.cache}"
 # 完整 hide status 快照（供 --quick 首屏，避免「无助手」假象）
 HIDE_STATUS_CACHE="${HIDE_STATUS_CACHE:-$STATEDIR/hide-status.cache}"
@@ -620,20 +620,31 @@ hide_nohello_available() {
   [ "$ok" = "1" ]
 }
 
-# FolkPatch：管理器或已有 /data/adb/fp 时，可写 UmountPATH 供其 Umount 服务开机清理
+# 解析 FolkPatch apd 可执行文件
+hide_resolve_folkpatch_apd() {
+  for _apd in /data/adb/apd /data/adb/ap/bin/apd; do
+    if [ -x "$_apd" ]; then
+      echo "$_apd"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# FolkPatch：管理器或 apd / UmountPATH 存在时，可用 apd mount-cleanup 或写 UmountPATH
 hide_folkpatch_available() {
   cached=$(hide_probe_cache_get folkpatch 2>/dev/null) || cached=
   if [ "$cached" = "1" ]; then
     return 0
   fi
   ok=0
-  if [ -d "$FOLKPATCH_DIR" ]; then
+  if [ -f "$FOLKPATCH_UMOUNT_FILE" ] || [ -f "$FOLKPATCH_SERVICE_FILE" ]; then
     ok=1
   elif type _root_mgr_pkg_installed >/dev/null 2>&1 && \
       _root_mgr_pkg_installed me.yuki.folk; then
     ok=1
   else
-    for _apd in /data/adb/ap/bin/apd /data/adb/apd; do
+    for _apd in /data/adb/apd /data/adb/ap/bin/apd; do
       if [ -f "$_apd" ] && type _root_blob_has >/dev/null 2>&1 && \
           { _root_blob_has "$_apd" 'folkpatch' || _root_blob_has "$_apd" 'me.yuki.folk'; }; then
         ok=1

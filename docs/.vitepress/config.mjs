@@ -62,19 +62,23 @@ const zhSidebar = [
 ];
 
 const enNav = [
-  { text: "Home", link: "/en/" },
   { text: "Quick start", link: "/en/guide/quickstart" },
   { text: "Install", link: "/en/guide/install" },
-  { text: "Certificates", link: "/en/guide/certs" },
-  { text: "FAQ", link: "/en/guide/faq" },
   {
-    text: "More",
+    text: "Guides",
     items: [
+      { text: "Certificates & hot mount", link: "/en/guide/certs" },
       { text: "WebUI guide", link: "/en/guide/webui" },
       { text: "Mount hiding", link: "/en/guide/hide" },
       { text: "Capture tools", link: "/en/guide/related" },
-      { text: "LSPosed unpinning", link: "/en/guide/lsposed" },
-      { text: "Config reference", link: "/en/reference/config" },
+      { text: "LSPosed & unpinning", link: "/en/guide/lsposed" },
+      { text: "FAQ", link: "/en/guide/faq" },
+    ],
+  },
+  {
+    text: "Reference",
+    items: [
+      { text: "Config & mount modes", link: "/en/reference/config" },
       { text: "CLI", link: "/en/reference/cli" },
       { text: "How it works", link: "/en/reference/architecture" },
     ],

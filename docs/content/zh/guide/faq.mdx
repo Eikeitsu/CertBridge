@@ -1,0 +1,138 @@
+---
+title: "常见问题排查"
+---
+
+按实际遇到的现象快速定位。修改配置优先用 [WebUI](/guide/webui)，终端操作见 [命令行 CLI](/reference/cli)。
+
+<Troubleshooter locale="zh" />
+
+## 安装与启动
+
+### 刷完模块没反应，或抓包软件还是报错？
+
+按顺序检查这 5 步：
+
+1. **重启手机**一次（首次安装或改过永久证书开关必须重启）。
+2. 打开 WebUI 首页，确认大状态显示 **「运行正常」**（而非「待重启」或「注入异常」）。
+3. **强停**抓包软件和被抓包的目标 App，再重新打开。
+4. 点一次首页 **「刷新复核」**，或在终端执行：
+
+   ```bash
+   /data/adb/certbridge/cb status --live
+   ```
+
+5. 仍异常时，到 WebUI「日志」页搜索 `inject:` 或 `generation:` 查看具体报错与建议。
+
+### WebUI 打不开，或提示未检测到桥接？
+
+1. 确认安装时选择了**默认安装**（或自定义安装勾选了 WebUI）。
+2. 必须在支持模块 WebUI 的 Root 管理器（KernelSU 系、APatch 系、MMRL、WebUI-X）中打开，不能用普通浏览器直接访问。
+
+### 底部导航没有「隐藏」页？
+
+可能有两个原因：
+
+1. 安装时跳过了「挂载隐藏协助」且未装「Zygisk 过滤」——重刷同版本勾选即可（默认安装已含隐藏协助）。
+2. 在 WebUI「更多 → 导航」里手动关闭了显示隐藏页——重新打开即可。
+
+### 刷入时提示「未找到 App 证书」，但手机已装 Reqable / ProxyPin？
+
+常见于 **Android 14+（含 17 / 18）** 且管理器在隔离 mount namespace 下刷入：
+
+1. 先打开一次 Reqable / ProxyPin，确认已在 App 内生成过根证书（新版 Reqable 文件名可能是 `reqable-ca.crt`，证书桥新旧版都认）。
+2. 重启后进入 WebUI 点击「刷新复核」（或执行 `/data/adb/certbridge/cb sync_apps`），或在「证书」页直接上传导出的 PEM 文件。
+
+### 刚重启打开 WebUI 显示异常，过几秒又正常？
+
+开机瞬间系统命名空间可能还在初始化。等待几秒或点一次「刷新复核」即可恢复正常。
+
+## 抓包与证书
+
+### Reqable 显示「根证书未安装」，或一开抓包就断网？ [#root-cert-missing]
+优先检查 **Root 隐藏是否把证书挂载卸掉了**：
+
+| 现象                         | 最常见原因                                                    |
+| ---------------------------- | ------------------------------------------------------------- |
+| 抓包软件提示「根证书未安装」 | 对抓包软件本身开启了「卸载模块 / DenyList umount / 排除修改」 |
+| 目标 App 断网、提示证书错误  | 对**被抓包的目标 App** 开启了卸载模块                         |
+
+**解决**：对 Reqable / ProxyPin **以及**被抓包的目标 App，一律**关闭**卸载模块，强停后再试。详见 [挂载隐藏与防检测](/guide/hide)。
+
+### 首页显示正常，但抓包依然提示证书错误？
+
+**最常见原因：抓包软件当前在用的根证书，和证书桥注入的那张指纹对不上。**
+
+- Reqable / ProxyPin 点击过「重新生成证书」后，必须回到 WebUI 点一次 **「刷新复核」** 并**重启**。
+- 核对方式：在 WebUI「证书」页点击对应证书展开查看指纹，与抓包软件内显示的指纹逐位比对。
+- 注意区分：「用户证书」≠「系统证书」，证书桥写入的是系统 / APEX 信任库。
+
+### Reqable 抓包列表里全是「未知应用」？ [#reqable-unknown-app]
+新版 Reqable 将 **增强模式** 列入 VIP 功能后，未开通 VIP 或未开增强模式时，流量归属常显示为「未知应用」。**这与证书桥无关**（系统 CA 注入不影响该界面归属显示）。社区有酷安 LSPosed 模块可缓解，见 [LSPosed 与解钉 · 酷安社区辅助](/guide/lsposed#coolapk-helpers)。
+
+### AdGuard 提示证书异常 / Intermediate「Obsolete」？ [#adguard-intermediate]
+AdGuard 4.2+ 使用双证机制：**Personal CA** 进系统信任库，**Intermediate CA 必须留在用户库**。请先在 AdGuard 中把两张证书都装入用户库，再通过证书桥预设仅提升 Personal。完整步骤见 [证书管理 · AdGuard 双证规则](/guide/certs#adguard)。
+
+### 主空间 Reqable 显示已安装，分身里的却显示未安装？ [#clone-capture-cert-ui]
+主空间与分身 App 各自的数据目录独立，往往生成了**两张指纹不同的根证书**，而证书桥 `sync_apps` 默认只同步 **主空间（user 0）**。
+
+- **最省心方案**：只在主空间固定一张根证书；分身 Reqable 若支持导入同一张证书则导入复用，否则直接用主空间 Reqable 抓分身目标 App。
+- **必须用分身 Reqable**：把分身当前根证书导出为 PEM，在 WebUI「证书 → 自定义证书」上传并**重启**（即使主题相同，证书桥也会自动编号为 `.0` / `.1` 共存，不会互相覆盖）。
+
+### 系统 CA 已生效，个别 App（如抖音、银行 / 支付类）仍断网？ [#cert-pinning]
+如果满足以下两点：
+
+1. Reqable 等工具的证书管理里显示根证书为绿色 **「已安装」**；
+2. 证书桥 WebUI 状态正常，且证书指纹与抓包软件一致；
+
+但个别 App 仍然断网，说明该 App 使用了 **SSL Pinning（证书锁定）** 或自建 TLS 校验栈——它们主动拒绝系统信任库里的中间人证书。特别是**银行、支付、金融等强风控应用**，往往叠加了证书锁定、原生/自定义 TLS、双向校验及代理/环境检测等多重防御，**单靠一张系统 CA 无法解决**，这属于应用自身防护机制，**不是**证书桥失效。
+
+**解决方向**：安装针对 SSL Pinning 的 **LSPosed 模块**（如 TrustMe、SSLBypass、SSL Kill Switch 等），作用域只勾选目标 App 并强停。模块清单与使用提示见 [LSPosed 与解钉](/guide/lsposed)。
+
+### 抓全部应用正常，只抓单个 App 却断网？ [#whitelist-disconnect]
+多为抓包软件的单应用 VPN / DNS 转发问题，而非证书问题。
+
+**ColorOS / OPPO 应用分身**用户尤其常见主空间能抓、分身不进隧道的情况（系统把 `VpnService` 与分身隔离）。可改用 Wi‑Fi 代理、在分身单独装抓包工具，或尝试社区补丁模块，详见 [LSPosed 与解钉 · 分身与 VPN](/guide/lsposed#clone-vpn)。
+
+## 挂载与兼容
+
+### 刷完后大面积 App 断网、系统 CA 像只剩几张？
+
+多发生在使用 **轻量 Magic（`magic`）** 模式时，部分管理器把 `system/etc/security/cacerts/` 整目录替换，遮蔽了原系统 CA。请立刻在 WebUI「更多 → 挂载与注入」改回 **完整兼容（`compatible`）** 并重启。
+
+### Android 14–18 上仍有部分 App 不信任证书？
+
+默认配置为「只绑主 APEX + 跳过 system」（痕迹最少）。若特定机型存在兼容问题，可到 WebUI「隐藏 → 冷门实验」或「更多 → 挂载与注入」依次尝试以下选项（每改一项需重启验证）：
+
+1. 将 Android 14+ 跳过 system 改为 `auto`（`experimental_14_system=auto`）
+2. 开启多 APEX 目标（`boot_multi_apex=1`）
+3. 开启开机注入 Zygote（`boot_bind_zygote=1`）或晚注入（`late_inject=1`）
+
+### 可以和其它证书挂载模块一起装吗？
+
+不建议。多个模块同时改写同一个 `cacerts` 目录容易互相覆盖或触发卸载异常，请先卸载其它同类证书模块再重启测试。
+
+### 热挂载重启后证书没了？
+
+这是预期行为：热挂载属于**免重启临时会话**，重启后自动清除。长期使用的证书请通过 WebUI「证书 → 自定义证书」导入并重启。
+
+## 日志报错与关键词速查
+
+在 WebUI「日志」页或 `/data/adb/modules/CertBridge/data/runtime.log` 中搜索以下关键词，可快速定位原因：
+
+| 日志关键词 / 错误码 | 含义 | 建议处理 |
+| ------------------- | ---- | -------- |
+| `generation:` | 开机合并证书集或基线数量校验阶段 | 检查是否安装了其它冲突的证书模块，或系统原库是否异常 |
+| `inject:` | tmpfs 创建、复制完整性、SELinux 上下文或 bind 挂载阶段 | 确认挂载模式为 `compatible`，并尝试冷重启 |
+| `hide:` | ksud / SuSFS / NoHello / FolkPatch umount 路径登记阶段 | 确认管理器已开启对应卸载能力（如 FolkPatch 的 Mount Cleanup），点「立刻重登记」 |
+| `openssl_unavailable` | 当前包无可用 OpenSSL（常见于 Lite 包在受限环境） | 换刷完整架构包（如 `*_arm64.zip`） |
+| `invalid_preset` | CLI 传入了不支持的预设名 | 可选值：`httpcanary` / `adguard` / `charles` / `mitmproxy` / `pcapdroid` / `httpglass` / `vnet` |
+| `busy` | 另一个写入操作正在持有锁 | 等待几秒后重试 |
+
+## 问题反馈与信息收集清单
+
+如果按上述步骤仍未解决，欢迎到 [GitHub Issues](https://github.com/Eikeitsu/CertBridge/issues) 反馈。提交时建议一并附上以下信息，能大幅加快定位：
+
+1. **基础环境**：机型、Android 版本、Root 方案与分支（如 KernelSU / SukiSU / FolkPatch / APatch / Magisk）、模块版本号。
+2. **实时状态输出**：在 Root 终端执行 `/data/adb/certbridge/cb status --live` 的完整输出。
+3. **运行日志**：WebUI「日志」页导出内容，或 `/data/adb/modules/CertBridge/data/runtime.log` 关键片段。
+4. **复现现象**：抓包软件名称（如 Reqable / ProxyPin）、是否在抓包软件中显示已安装、是所有 App 断网还是仅个别 App 断网。

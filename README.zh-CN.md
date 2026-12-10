@@ -11,7 +11,7 @@
 <br />
 
 [![Release](https://img.shields.io/github/v/release/Eikeitsu/CertBridge?style=for-the-badge&label=Release)](https://github.com/Eikeitsu/CertBridge/releases)
-[![Android](https://img.shields.io/badge/Android-7%E2%80%9317-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://eikeitsu.github.io/CertBridge/guide/install)
+[![Android](https://img.shields.io/badge/Android-7%E2%80%9318-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://eikeitsu.github.io/CertBridge/guide/install)
 [![Root](https://img.shields.io/badge/Root-Magisk%20%7C%20KSU%20%7C%20APatch-orange?style=for-the-badge)](https://eikeitsu.github.io/CertBridge/)
 [![License](https://img.shields.io/github/license/Eikeitsu/CertBridge?style=for-the-badge)](./LICENSE)
 
@@ -23,14 +23,14 @@
 
 ## 功能
 
-| 组件         | 说明                                                         |
-| ------------ | ------------------------------------------------------------ |
-| Magisk 模块  | `post-fs-data` / `service` 注入，可选晚注入                  |
-| WebUI        | 首页 · 证书 · 日志 · 隐藏 · 更多                             |
-| 免重启热挂载 | 用户区 / 存储卡证书临时注入，重启后消失                      |
-| 挂载隐藏协助 | `ksud` 内核 umount / SuSFS / NoHello（默认会装、开关默认关） |
-| Zygisk 过滤  | 在目标进程内过滤本模块挂载行（默认不安）                     |
-| CLI          | `cb`：status / set / 证书相关                                |
+| 组件         | 说明                                                                |
+| ------------ | ------------------------------------------------------------------- |
+| Magisk 模块  | `post-fs-data` / `service` 注入，可选晚注入                         |
+| WebUI        | 首页 · 证书 · 日志 · 隐藏 · 更多                                    |
+| 免重启热挂载 | 用户区 / 存储卡证书临时注入，重启后消失                             |
+| 挂载隐藏协助 | `ksud` / SuSFS / NoHello / FolkPatch umount（默认会装、开关默认关） |
+| Zygisk 过滤  | 在目标进程内过滤本模块挂载行（默认不安）                            |
+| CLI          | `cb`：status / set / 证书相关                                       |
 
 界面语言默认跟随系统（`zh*` → 中文，其它 → 英语）。可在 **WebUI → 挂载与注入 → 语言** 修改。
 
@@ -52,7 +52,7 @@
 
 在线更新（`updateJson`）始终跟踪 **arm64 完整版**。
 
-📖 [安装](https://eikeitsu.github.io/CertBridge/guide/install) · [功能](https://eikeitsu.github.io/CertBridge/guide/features) · [FAQ](https://eikeitsu.github.io/CertBridge/guide/faq)
+📖 [快速上手](https://eikeitsu.github.io/CertBridge/guide/quickstart) · [安装](https://eikeitsu.github.io/CertBridge/guide/install) · [FAQ](https://eikeitsu.github.io/CertBridge/guide/faq)
 
 ## 挂载模式
 
@@ -61,7 +61,7 @@
 | **完整兼容**（默认） | 运行时整库合并 + bind；不依赖 Magic Mount 元模块              |
 | **轻量 Magic**       | 仅叠 addon 到 `system/`；Magisk 一般可用，KernelSU 需确认叠层 |
 
-Android 14+：默认优先 bind 主 APEX、跳过 system（`experimental_14_system=skip`）。详见 [配置说明](https://eikeitsu.github.io/CertBridge/guide/config)。
+Android 14+：默认优先 bind 主 APEX、跳过 system（`experimental_14_system=skip`）。详见 [配置项参考](https://eikeitsu.github.io/CertBridge/reference/config)。
 
 ## 技术栈
 
@@ -70,7 +70,7 @@ Android 14+：默认优先 bind 主 APEX、跳过 system（`experimental_14_syst
 | WebUI  | React 18 · TypeScript · Vite · Redux Toolkit · Sass · i18next |
 | 模块   | POSIX shell · Magisk 模块脚本                                 |
 | 原生   | Zygisk C++（NDK）· 可选 `cbx509`（Java → dex）                |
-| 文档   | VitePress                                                     |
+| 文档   | Fumadocs（Next.js 16 · Tailwind CSS v4）                      |
 | 工具链 | Node.js · ESLint · ShellCheck · Prettier · GitHub Actions     |
 
 图标来自 [Skill Icons](https://skillicons.dev)；徽章来自 [Shields.io](https://shields.io)。
@@ -80,7 +80,7 @@ Android 14+：默认优先 bind 主 APEX、跳过 system（`experimental_14_syst
 ```text
 module/       Magisk 模块
 webui/        React WebUI
-docs/         VitePress（中文根路径 + /en）
+docs/         Fumadocs（中文根路径 + /en）
 locales/      共享文案 JSON
 scripts/      构建 / 发版 / i18n
 tools/        cbx509 等

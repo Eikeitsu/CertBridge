@@ -103,7 +103,7 @@ fi
 NPM_VERSION="${RAW#v}"
 npm version "$NPM_VERSION" --no-git-tag-version --allow-same-version
 
-mkdir -p docs/public/releases docs/guide docs/en/guide
+mkdir -p docs/public/releases docs/content/zh/guide docs/content/en/guide
 RELEASE_DIR="${RELEASE_DIR:-.build/release}"
 if [ ! -f "${RELEASE_DIR}/${ZIP}" ] && [ -f "release/${ZIP}" ]; then
   RELEASE_DIR=release
@@ -117,9 +117,9 @@ find docs/public/releases -maxdepth 1 -type f -name '*.zip' ! -name "${ZIP}" -pr
 cp "${RELEASE_DIR}/${ZIP}" "docs/public/releases/${ZIP}"
 
 python3 scripts/promote-changelog.py --export-docs changelog.md \
-  docs/guide/changelog.md
+  docs/content/zh/guide/changelog.md
 python3 scripts/promote-changelog.py --export-docs changelog/en.md \
-  docs/en/guide/changelog.md
+  docs/content/en/guide/changelog.md
 python3 scripts/promote-changelog.py --export-bilingual changelog.md changelog/en.md \
   docs/public/changelog.md
 cp changelog.md changelog/zh-CN.md
@@ -129,7 +129,7 @@ cp changelog.md changelog/zh-CN.md
 if command -v npx >/dev/null 2>&1; then
   npx prettier --write \
     changelog.md changelog/en.md changelog/zh-CN.md \
-    docs/guide/changelog.md docs/en/guide/changelog.md docs/public/changelog.md \
+    docs/content/zh/guide/changelog.md docs/content/en/guide/changelog.md docs/public/changelog.md \
     >/dev/null || true
   npx markdownlint-cli2 --fix \
     changelog.md \
@@ -137,7 +137,7 @@ if command -v npx >/dev/null 2>&1; then
 fi
 
 git add update.json docs/public/update.json docs/public/changelog.md \
-  docs/guide/changelog.md docs/en/guide/changelog.md \
+  docs/content/zh/guide/changelog.md docs/content/en/guide/changelog.md \
   module/module.prop package.json package-lock.json \
   changelog.md changelog/zh-CN.md changelog/en.md
 git add -A -- docs/public/releases

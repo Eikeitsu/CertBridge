@@ -7,7 +7,7 @@
     "prepare": "husky",
     "dev:web": "vite --config webui/vite.config.ts",
     "build:web": "node scripts/build-web.mjs",
-    "lint:js": "eslint webui scripts docs/.vitepress eslint.config.js stylelint.config.js commitlint.config.js --max-warnings 0",
+    "lint:js": "eslint webui scripts eslint.config.js stylelint.config.js commitlint.config.js --max-warnings 0",
     "lint:js:fix": "npm run lint:js -- --fix",
     "lint:style": "stylelint \"webui/**/*.{scss,css}\" --allow-empty-input",
     "lint:style:fix": "npm run lint:style -- --fix",
@@ -35,9 +35,9 @@
     "build:volkey": "node scripts/build-volkey.mjs",
     "build:module": "npm run build:web && npm run build:zygisk-hide && npm run package:module",
     "build:module:debug": "npm run build:web && npm run build:zygisk-hide && npm run package:module:debug",
-    "dev:docs": "vitepress dev docs",
-    "build:docs": "vitepress build docs",
-    "preview:docs": "vitepress preview docs",
+    "dev:docs": "npm --prefix docs run dev",
+    "build:docs": "npm --prefix docs run build",
+    "preview:docs": "npm --prefix docs run preview",
     "typecheck:web": "tsc --noEmit -p webui/tsconfig.json"
   },
   "dependencies": {
@@ -79,7 +79,6 @@
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.26.1",
     "vite": "^6.2.2",
-    "vitepress": "^1.6.3",
     "yazl": "^3.3.1"
   }
 }

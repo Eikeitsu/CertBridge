@@ -6,16 +6,12 @@ on:
     paths:
       - "docs/**"
       - "package.json"
-      - "package-lock.json"
-      - ".github/actions/setup-node-npm/**"
       - ".github/workflows/build-docs.yml"
   pull_request:
     branches: [main, master]
     paths:
       - "docs/**"
       - "package.json"
-      - "package-lock.json"
-      - ".github/actions/setup-node-npm/**"
       - ".github/workflows/build-docs.yml"
   workflow_dispatch:
 
@@ -34,17 +30,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: ./.github/actions/setup-node-npm
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
 
-      - run: npm run build:docs
+      - name: Install docs dependencies
+        run: npm ci --prefix docs
+
+      - name: Build Fumadocs static site
+        run: npm run build:docs
         env:
-          VITEPRESS_BASE: /${{ github.event.repository.name }}/
+          DOCS_BASE_PATH: /${{ github.event.repository.name }}
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: docs/.vitepress/dist
+          path: docs/out
 
   deploy-docs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

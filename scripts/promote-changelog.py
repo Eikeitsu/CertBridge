@@ -118,10 +118,19 @@ def promote(text: str, version: str) -> tuple[str, str]:
 
 
 def export_docs(text: str) -> str:
-    """Docs site changelog: published versions only (no Unreleased)."""
+    """Docs site changelog: published versions only (no Unreleased), with frontmatter title."""
     preamble, sections = parse(text if text.strip() else "# 更新日志\n")
     published = [(h, b) for h, b in sections if not is_unreleased(h)]
-    return render(preamble, published)
+    title = "更新日志"
+    body_preamble: list[str] = []
+    for line in preamble:
+        if line.startswith("# ") and title == "更新日志":
+            title = line[2:].strip()
+            continue
+        body_preamble.append(line)
+    rendered = render(body_preamble, published).lstrip("\n")
+    escaped = title.replace('"', '\\"')
+    return f'---\ntitle: "{escaped}"\n---\n\n{rendered}'
 
 
 def export_bilingual(zh_text: str, en_text: str) -> str:

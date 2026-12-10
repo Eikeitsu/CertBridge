@@ -3,6 +3,10 @@ node_modules/
 release/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+docs/.next/
+docs/.source/
+docs/out/
+docs/node_modules/
 .DS_Store
 *.log
 .idea/

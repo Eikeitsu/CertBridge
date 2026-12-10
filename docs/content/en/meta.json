@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "---Guide---",
+    "guide/quickstart",
+    "guide/install",
+    "guide/certs",
+    "guide/webui",
+    "guide/hide",
+    "guide/faq",
+    "---Capture ecosystem---",
+    "guide/related",
+    "guide/lsposed",
+    "---Reference---",
+    "reference/config",
+    "reference/cli",
+    "reference/architecture",
+    "---About---",
+    "guide/changelog",
+    "guide/credits"
+  ]
+}

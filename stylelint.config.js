@@ -6,7 +6,7 @@ export default {
     "**/.build/**",
     "**/module/webroot/**",
     "**/legacy/**",
-    "**/docs/.vitepress/dist/**",
+    "**/docs/**",
   ],
   rules: {
     "selector-class-pattern": null,

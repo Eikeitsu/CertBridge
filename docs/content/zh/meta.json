@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "---使用指南---",
+    "guide/quickstart",
+    "guide/install",
+    "guide/certs",
+    "guide/webui",
+    "guide/hide",
+    "guide/faq",
+    "---抓包生态---",
+    "guide/related",
+    "guide/lsposed",
+    "---进阶与开发参考---",
+    "reference/config",
+    "reference/cli",
+    "reference/architecture",
+    "---关于---",
+    "guide/changelog",
+    "guide/credits"
+  ]
+}

@@ -1,8 +1,8 @@
 # LSPosed modules
 
-CertBridge only writes CAs into the **system trust store**. If the capture tool already shows the root as installed and CertBridge status is healthy, but **one app still loses networking**, that app likely uses **certificate pinning** or a private TLS stack. Those cases need an in-process hook.
+CertBridge only writes CAs into the **system trust store** (for the basics, see [Quick start](/en/guide/quickstart) and [Certificates & hot mount](/en/guide/certs)). If the capture tool already shows the root as installed and CertBridge status is healthy, but **one app still loses networking**, that app likely uses **certificate pinning** or a private TLS stack. Those cases need an in-process hook.
 
-The modules below are common community options—they are **not** CertBridge dependencies. Assess risk and legality yourself; scope only the apps you capture, then force-stop them after enabling the module. For capture apps themselves, see [Related software](./related).
+The modules below are common community options—they are **not** CertBridge dependencies. Assess risk and legality yourself; scope only the apps you capture, then force-stop them after enabling the module. For capture apps themselves, see the [Capture tools overview](/en/guide/related).
 
 ## Framework
 
@@ -18,7 +18,7 @@ Prefer official [Releases](https://github.com/LSPosed/LSPosed/releases) or **lsp
 
 ## SSL / certificate-pinning bypass
 
-See [FAQ · system CA works but one app still fails](./faq#cert-pinning). Compatibility varies by app and hardening; try another module or a narrower scope if needed.
+See [FAQ · system CA works but one app still fails](/en/guide/faq#cert-pinning). Compatibility varies by app and hardening; try another module or a narrower scope if needed.
 
 | Module                    | Role                                                                                                | Repo                                                                                                         | Download                                                                         |
 | ------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |

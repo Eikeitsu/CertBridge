@@ -1,137 +1,89 @@
-# 挂载隐藏
+# 挂载隐藏与防检测
 
-证书桥通过 **bind mount** 把合并后的 CA 挂到系统信任库路径。检测方仍可能从 `mountinfo`、路径特征或 trust store 内容发现异常。
+证书桥通过 **bind mount** 将合并后的 CA 挂到系统信任库路径。对于银行、支付、游戏或风控类 App，检测方可能从 `mountinfo`、路径特征或信任库内容发现挂载痕迹。
 
-- **换临时层路径 ≠ 隐藏**：只改 `tmpfs_style` 不能替代 umount
-- **内核侧卸挂载**：依赖 SuSFS / `ksud` / NoHello 等 try_umount
-- **进程内读表**：可选 Zygisk 过滤去掉本模块相关行
+证书桥提供两套**互不替代、可并行使用**的可选能力：
 
-两套能力**并行、互不替代**。
+- **内核 / 管理器侧卸载（隐藏协助 `hide_allow`）**：把证书挂载路径登记到 Root 的卸载表，让「卸载模块 / 排除修改」名单内的 App 彻底看不到这条挂载。
+- **进程内读表过滤（Zygisk 挂载过滤 `zn_hide_allow`）**：在不卸载挂载的前提下，从目标进程读到的 `mountinfo` / `maps` 中擦除本模块相关痕迹。
 
-## 抓包必读
+::: warning 抓包必读红线（最重要）
+证书要生效，进程必须能看到 cacerts 上的挂载。如果对某个 App 开启了 **卸载模块 / DenyList umount / 排除修改**：
 
-证书要生效，进程必须能看到 cacerts 上的 **bind**。对某 App 开启「卸载模块 / Umount / DenyList+umount / 排除修改」后，该进程命名空间里证书层也会被卸掉。
+- **对抓包软件（Reqable / ProxyPin 等）开启** → 软件内提示 **「根证书未安装」**。
+- **对被抓包的目标 App 开启** → 目标 App 看不到抓包 CA，一开抓包就 **断网 / 证书错误**。
 
-| 对象                  | 若对其开启了 umount     | 常见表现                   |
-| --------------------- | ----------------------- | -------------------------- |
-| Reqable / ProxyPin 等 | 读不到系统库里的抓包 CA | 软件内「**根证书未安装**」 |
-| 被抓包的目标 App      | TLS 看不到抓包 CA       | **断网**、证书错误         |
+**正确做法**：只对需要躲检测、且**不参与本次抓包**的 App 开启卸载；抓包软件与被抓包目标一律保持关闭。
+:::
 
-**正确做法**：只对需要躲检测、且**不参与本次抓包**的 App 开卸载模块；抓包软件与目标 App 一律关闭。
+## 隐藏协助（自动登记 umount 路径）
 
-## 挂载隐藏协助（SuSFS / 内核）
+| 安装方式   | 是否安装组件 | `hide_allow` 默认值                           |
+| ---------- | ------------ | --------------------------------------------- |
+| 默认安装   | **安装**     | **关闭**（`0`，可在 WebUI「隐藏」页随时开启） |
+| 自定义安装 | 音量键可选   | 勾选后 **默认开启**（`1`）                    |
 
-| 安装方式   | 是否安装组件 | `hide_allow` 默认                     |
-| ---------- | ------------ | ------------------------------------- |
-| 默认安装   | **安装**     | **关**（`0`；可在 WebUI「隐藏」页开） |
-| 自定义安装 | 音量键可选   | 勾选后 **开**（`1`；可在 WebUI 关）   |
+开启 `hide_allow` 后，每次开机注入或热挂载成功，模块会自动探测本机可用的隐藏通道并登记实际挂载的 cacerts 路径（含 Android 14+ 的 APEX 路径）。关闭开关或卸载模块时，会立即清理本模块登记的路径（**不会**清空其它模块的规则）。
 
-未安装时：设备上不保留协助脚本；若也未装 Zygisk 过滤，WebUI **不显示「隐藏」页**。
+::: tip 验证是否生效
+开启隐藏协助或修改完 Root 的卸载名单后，只需**强停目标检测 App 再重新打开**即可验证，不必每次重启手机。
+:::
 
-已安装时：
+## 按 Root 方案配置指南
 
-- WebUI「隐藏」页有启用开关（`hide_allow`）
-- 开启后：注入 / 热挂载成功会按本机**可用 CLI** 登记 umount（见下）
-- 关闭时：立刻清登记（有 `ksud` 时对已知路径 `umount remove` / `del`，有 `umount save` 再落盘；**不** wipe 全表）
-- 开关只同步写 conf 并立刻返回；登记在后台做，不堵 UI
-- 验证卸载：对目标 App **强停再开**即可，不必仅为登记反复重启
+### KernelSU 系（官方 / SukiSU Nova / FinaSU / BakaSU / KSU-Next）
 
-无助手时：mountinfo 上的 bind 仍可能被检测发现。页面「隐藏助手」会并列展示本机可用的 SuSFS / ksud / NoHello / ZygiskNext 等（可同时生效，无互斥优先级）。
+1. 在管理器中仅对需要躲检测的 App 开启 **「卸载模块」**，并确认管理器设置里的 **「内核级卸载 / kernel_umount」** 处于开启状态。
+2. 切勿对 Reqable / ProxyPin / 被抓包目标开启「卸载模块」。
+3. 在证书桥 WebUI「隐藏」页开启 **挂载隐藏协助（`hide_allow`）**。
+   - **不强制要求 SuSFS**：有 `ksud` 内核 umount 即可直接写入内核 umount 表；若本机另有 SuSFS / `susfs4ksu`，模块也会并行配合。
+   - **APEX 隔离**：开机完成后模块会自动把 APEX 挂载从 init 拆走，仅保留 zygote 侧的 private 挂载，并以 `MNT_DETACH`（flags `2`）重登记，进一步减少 `/proc/1/mountinfo` 暴露。
+4. 软重启后若挂载状态异常，优先执行一次**冷重启**做基线验证。
 
-### umount 登记（能力探测）
+### APatch 系（官方 / FolkPatch / Aster）
 
-**不要求 SuSFS。** 有 `ksud` 内核 umount 即可登记；SuSFS 只是可选并行通道。
+根据你使用的分支选择对应通道：
 
-KernelSU 系（含各下游）在 `hide_allow=1` 时大致按此顺序尝试，**子命令不存在则跳过**：
+- **FolkPatch（新版）**：
+  1. 在 FolkPatch 设置中开启 **挂载清理（Mount Cleanup）** 功能。
+  2. 在证书桥 WebUI「隐藏」页开启 `hide_allow`（或点击「立刻重登记」），模块会自动调用 `apd mount-cleanup save` 将证书挂载路径写入 `/data/adb/ap/UmountPATH`（纯路径，无注释行）。
+  3. 关闭隐藏协助或卸载模块时，证书桥会自动移除自己登记的路径，保留你手动添加的其它路径。
+- **APatch / Aster / 搭配 NoHello**：
+  1. 仅对需要躲检测的 App 开启 **「排除修改」**（勿对抓包链路开启）。
+  2. 安装 **NeoZygisk / ReZygisk / ZygiskNext** + **NoHello**；开启 `hide_allow` 后，证书桥会自动在 `/data/adb/nohello/umount` 写入托管 `point` 规则，由排除列表决定对哪些 App 执行 umount。
 
-1. `ksud kernel notify-module-mounted`（上游要求：先通知再登记列表）
-2. `ksud umount apply`（若有：灌已落盘列表）
-3. `ksud kernel umount add <path>`（写入**内核表** ）
-4. `ksud umount add …`（部分管理器顶层 CLI）
-5. 可选 `umount save` / `feature save`（落盘）
-6. 若仍有 `ksu_susfs add_try_umount` / 已装 susfs4ksu 的 `try_umount.txt` 则一并写入
+### Magisk（官方 / Alpha / Kitsune）
 
-**flags**：非 apex（如 `/system/etc/security/cacerts`）用 `2`=`MNT_DETACH`。apex 在仍传播时用 `2` 会 **-39**，故 isolate 前记 `0`，zygote private 并从 init 卸掉后再升为 `2`。`boot_completed` 会再跑 isolate + 重登记。默认安装 **`hide_allow=0`**。
+1. Magisk 没有官方路径级 umount CLI，仅靠内置 DenyList 无法卸掉脚本注入的 cacerts 挂载。
+2. 推荐搭配 **ZygiskNext / ReZygisk / NeoZygisk** + **NoHello**（或 Shamiko 等），仅将检测 App 列入排除列表，勿列入抓包链路。
+3. 开启 `hide_allow` 后，模块会自动把 cacerts 路径写入 NoHello `point` 规则并生成 `umount_persist` 标记。
 
-Magisk / APatch **无** ksud 路径 API：改写 NoHello `/data/adb/nohello/umount` 的 `point` 规则（需 ZygiskNext/ReZygisk 等，且 App 在排除/卸载列表内才真正 umount）。
+## Zygisk 挂载痕迹过滤（可选组件） {#zygisk-挂载痕迹过滤}
 
-还会按 `/proc/1/mountinfo` 实况补登当前 cacerts 叠层路径（含 `@版本`），避免只登符号路径漏一条。
+**默认安装不装此组件**，需在自定义安装中勾选（要求设备已启用 Zygisk）。勾选后 `zn_hide_allow` 默认开启。
 
-SuSFS 探测**只认 CLI 与内核/LKM 对话**（不读版本文件、不解 `config.gz`）：优先 `ksud susfs version`，否则 `ksu_susfs show version`。隐藏页在探测成功时展示版本号。`hide_allow=0` 时不跑上述 CLI。
+### 它和「卸载模块」有什么区别
 
-## Zygisk 挂载痕迹过滤 {#zygisk-挂载痕迹过滤}
+- **卸载模块（umount）**：真正从目标进程拆掉证书挂载 → 检测不到挂载，但该进程也用不了抓包 CA。
+- **Zygisk 过滤**：**不拆挂载、保留 CA**，仅在目标进程读取 `mountinfo` / `mounts` / `maps` / `smaps` / `readlink` 时擦除指向本模块的路径字面量（保留整行，避免挂载图断裂导致闪退），并对命中目标默认隐藏 `[anonymous]` 跳板页（可用 `zn_hide_anon_exec=0` 关闭）。
 
-发布包可含 `zygisk/<abi>.so`。**默认安装不装**；自定义安装可选。勾选后 `zn_hide_allow` 默认开。
+### 黑白名单模式
 
-| 轨          | 技术                             | 作用范围                          | 发布包                                           |
-| ----------- | -------------------------------- | --------------------------------- | ------------------------------------------------ |
-| **A（主）** | 经典 Zygisk API：`zygisk/*.so`   | 仅对 **过滤目标名单** 内 App 过滤 | 有 so 时交付                                     |
-| **B（辅）** | ZN Module：`zn_modules.txt` + so | init 拉起的服务进程               | 仅当 `zn_modules.txt` 有活动行且 so 已构建时打入 |
+可在 WebUI「隐藏」页切换模式并用图形化列表勾选应用（修改后需**强停目标 App**）：
 
-开启后（且进程在目标名单中），进程读到的表里会去掉**指向本模块**的痕迹，例如：
+| 模式               | 对应文件                  | 规则说明                                                    |
+| ------------------ | ------------------------- | ----------------------------------------------------------- |
+| **黑名单（默认）** | `config/zn_blacklist.txt` | **只过滤名单内的 App**；名单为空 = 不过滤任何 App（推荐）   |
+| **白名单**         | `config/zn_whitelist.txt` | **名单内不过滤，其余全机过滤**；名单为空 ≈ 过滤全机（慎用） |
 
-- `mountinfo` / `mounts` 中含 `CertBridge`、`sys-ca-merge`、`/dev/.fs*`、`/mnt/.ca*` 等路径的行（擦字面量、**默认不删行**，避免挂载图断裂导致闪退/间隙误报）
-- `maps` / `smaps` 中映射到本模块 `zygisk/*.so` 或上述临时层的行
-- `readlink` 若解析到本模块路径，对外表现为不存在
+抓包 App 在两种模式下均永久豁免，不会被误伤。未命中名单的进程会自动 `DLCLOSE` 卸载 so。
 
-**不卸挂载、不改信任库内容**：cacerts bind 仍在，HTTPS 仍可用本模块 CA。与 Root「卸载模块」互补——后者才真正从命名空间拆掉叠层。
+## 冷门实验（默认全关）
 
-> **默认安装不含 Zygisk 过滤。** 默认安装下藏 cacerts 挂载只能靠 `hide_allow` + 管理器对该 App 开「卸载模块」（真 umount）。Zygisk 过滤需自定义安装勾选。
+为保持默认痕迹最少，以下兼容开关默认全部关闭；**正常能抓包时不要去动**，只有少数特殊机型出现证书不生效时，再到 WebUI「隐藏 → 冷门实验」按需尝试：
 
-| 项目     | 说明                                                                                                                                                |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 配置     | `zn_hide_allow`；`zn_filter_mode`；挂钩目标默认藏匿名跳板（`zn_hide_anon_exec=0` 关）                                                               |
-| 名单模式 | **黑名单（默认）**：`zn_blacklist.txt` 内才过滤，空=不过滤。**白名单**：`zn_whitelist.txt` 内不过滤，空≈全机过滤（慎用）。抓包 App 两模式均永久豁免 |
-| 未安装   | 无 so → `zn_hide_supported=0`                                                                                                                       |
+- **强制补注抓包 App（`force_bind_capture`）**：即使抓包软件被开了卸载模块也尝试强注（不推荐，正确做法是关闭抓包软件的卸载模块）。
+- **晚注入（`late_inject`）**：`boot_completed` 后再次扫描并补注应用命名空间。
+- **开机同步注入 Zygote（`boot_bind_zygote`）** / **多 APEX 目标（`boot_multi_apex`）** / **开机后复核自愈（`service_probe`）**。
 
-> **黑名单命中**：装 PLT + 过滤 mount/maps；默认从 maps 藏 `[anonymous]` 跳板页（Duck Memory 主因；无名大页仍有体量限制）；挂载表擦路径不删行；hooks 失败 fail-open；readlink 改写良性路径。`zn_hide_anon_exec=0` 可关藏跳板。未命中 `DLCLOSE`。改名单后请强停。  
-> **过滤 ≠ 卸载模块**：前者保 CA，后者拆挂载。仅卸载模块仍报的 mount-ID/一致性，多半是 Root/KSU 叠层本身。
-
-### 路径指纹（配合过滤）
-
-脚本注入把证书拷到短路径 tmpfs（默认 `/dev/.fs0`）再 bind，并在成功后拆除 staging 挂载点，减少 mountinfo 长期暴露模块树。若仍看到 `modules/CertBridge`，多为 **Magic Mount** 叠层——可改用 `mount_mode=compatible` + `tmpfs_style=dev`，再按黑名单写入需过滤的包名。
-
-## 按 Root 方案
-
-### KernelSU / SukiSU / BakaSU / KSU-Next
-
-1. 仅对需躲检测的 App 开 **「卸载模块」**，并确保管理器里 **内核级卸载 / kernel_umount** 为开
-2. **不要**对 Reqable / ProxyPin / 被抓包目标开启
-3. `hide_allow=1`：按上一节能力探测自动登记 cacerts 路径。开机完成后 apex 这条会从 init 卸掉，只留 zygote 里的 private 挂载，再以 `MNT_DETACH` 登记；检测 App 需在「卸载模块」名单里，并强停后重新打开
-4. 需要进程内过滤 mountinfo 时，另装 Zygisk 过滤并启用兼容加载器，再把包名写入过滤目标
-5. 软重启后挂载异常时，优先用**冷重启**做基线验证
-
-### Magisk
-
-1. 用 **DenyList** / Shamiko / Zygisk umount 时，同样勿把抓包链路列入卸载
-2. 可使用 **ZygiskNext / ReZygisk / NeoZygisk**（常需关内置 Zygisk；Enforce DenyList 建议关）
-3. **NoHello**：`hide_allow=1` 时写 cacerts `point` 规则，并放置 `umount_persist` 标记
-4. Magisk **没有**官方路径级 umount API。apex 上的脚本 bind 一样会出现在 mountinfo；开机后会从 init 卸掉，进程里要靠 NoHello / Zygisk umount 才会消失，不能指望仅 DenyList
-
-### APatch
-
-1. 仅对需躲检测的 App 开 **「排除修改」**
-2. 勿对抓包链路开启
-3. 装 NeoZygisk / ReZygisk / ZygiskNext + **NoHello**；`hide_allow` 登记 point，由排除名单决定是否 umount。apex 挂载与 Magisk 相同：init 上会卸掉，进程内仍靠这份 umount
-
-## WebUI「隐藏」页
-
-| 区域     | 内容                                                                    |
-| -------- | ----------------------------------------------------------------------- |
-| 实况     | Root 方案、挂载模式、临时层、助手探测、登记状态                         |
-| 隐藏协助 | `hide_allow` 开关、立刻重登记                                           |
-| Zygisk   | `zn_hide_allow`、黑白名单模式；可「勾选应用」快捷写入名单（已装组件时） |
-| 说明     | 「过滤 ≠ 卸载模块」提示                                                 |
-| 抓包清单 | 可关闭的提醒卡片                                                        |
-| 冷门实验 | 强注 / 晚注入 / zygote / 多 APEX / service 探测                         |
-
-详见 [WebUI](/guide/webui) 与 [配置说明](/guide/config)。
-
-## 能力对照
-
-| 能力             | 入口                                                        | 要点                              |
-| ---------------- | ----------------------------------------------------------- | --------------------------------- |
-| SuSFS / 内核卸载 | 安装组件 + `hide_allow`                                     | 对「卸载模块」名单内 App 卸挂载   |
-| Zygisk 过滤      | 自定义安装 + `zn_hide_allow` + `zn_filter_mode` + 黑/白名单 | 按模式过滤本模块 mount / maps 行  |
-| 临时层短路径     | `tmpfs_style`                                               | 减轻路径指纹，**不能**替代 umount |
-| 冷门实验         | 默认全关                                                    | 证书异常时再开兼容项              |
+所有实验项的详细键名与行为见 [配置项与挂载模式](/reference/config)。

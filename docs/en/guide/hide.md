@@ -1,135 +1,89 @@
-# Mount hiding
+# Mount hiding & anti-detection
 
-CertBridge **bind-mounts** the merged CA into system trust-store paths. Detectors may still see anomalies via `mountinfo`, path fingerprints, or trust-store contents.
+CertBridge uses **bind mounts** to attach the merged CA store to the system trust-store path. For banking, payment, games, and risk-control apps, the detection side may find mount traces in `mountinfo`, path signatures, or trust-store contents.
 
-- **Changing the temporary layer path ≠ hiding**: `tmpfs_style` alone does not replace umount
-- **Kernel-side unmount**: SuSFS / `ksud` / NoHello try_umount helpers
-- **In-process table views**: optional Zygisk filtering strips CertBridge-related lines
+CertBridge offers two optional capabilities. They **do not replace each other, and can be used together**:
 
-These two capabilities are **parallel and not substitutes**.
+- **Kernel / manager-side unmount (hide assistance `hide_allow`)**: registers the certificate mount paths in the root's unmount table, so apps in the "unmount modules / exclude modifications" list no longer see those mounts.
+- **In-process read filtering (Zygisk mount-trace filter `zn_hide_allow`)**: without unmounting anything, removes this module's traces from `mountinfo` and `maps` as read by the target process.
 
-## Capture must-read
+::: warning Red line for capture: read this first
+For a certificate to take effect, the process has to see the bind on the cacerts path. If you enable **Unmount module / DenyList umount / Exclude modifications** for an app:
 
-For the certificate to work, the process must see the cacerts **bind**. Enabling “Unmount modules / Umount / DenyList+umount / Exclude modifications” for an app also removes the certificate layer from that process’s mount namespace.
+- **For the capture tool (Reqable, ProxyPin, and so on)**: the tool shows **"Root certificate not installed"**.
+- **For the target app being captured**: the app cannot see the capture CA, so it **loses network or shows certificate errors** as soon as you start capturing.
 
-| Target                  | If umount is enabled                         | Typical symptom                             |
-| ----------------------- | -------------------------------------------- | ------------------------------------------- |
-| Reqable / ProxyPin etc. | Cannot read capture CA from the system store | In-app “**root certificate not installed**” |
-| Capture target app      | TLS cannot see the capture CA                | **Offline** / certificate errors            |
+**Correct approach**: only enable unmount for apps that need to evade detection and are **not part of the current capture**. Keep the capture tool and the captured target off the list.
+:::
 
-**Correct approach**: only enable module unmount for apps that need to evade detection and are **not** part of the current capture session; never for capture tools or the target app.
+## Hide assistance (automatic umount path registration)
 
-## Hide assistance (SuSFS / kernel)
+| Installation         | Components installed    | `hide_allow` default                                        |
+| -------------------- | ----------------------- | ----------------------------------------------------------- |
+| Default installation | **Installed**           | **Off** (`0`). Enable it on the WebUI Hide page at any time |
+| Custom installation  | Optional via volume key | **On** (`1`) when checked. Can be turned off on the WebUI   |
 
-| Install mode | Component           | Default `hide_allow`               |
-| ------------ | ------------------- | ---------------------------------- |
-| Default      | **Installed**       | **Off** (`0`; toggle on Hide page) |
-| Custom       | Volume-key optional | On after check (`1`)               |
+When `hide_allow` is on, each successful injection on boot or hot mount automatically detects the hide channels available on this device and registers the cacerts paths actually mounted (including APEX paths on Android 14+). When you turn the switch off or uninstall the module, the paths this module registered are cleared immediately. **Other modules' rules are not cleared.**
 
-When missing: no assist scripts on device; if Zygisk filtering is also missing, WebUI **hides the Hide tab**.
+::: tip How to verify
+After enabling hide assistance or editing the root's unmount list, you only need to **force-stop the detecting app and reopen it**. You do not need to reboot each time.
+:::
 
-When installed:
+## Guide by root solution
 
-- Hide page switch (`hide_allow`)
-- On: successful inject / hot-mount registers umount via **available CLIs** (below)
-- Off: clears registration immediately (with `ksud`, `umount remove` / `del`, then `umount save` if present; **no** full wipe)
-- Switch writes conf and returns; registration runs in the background
-- To verify unmount: **force-stop and reopen** the target app
+### KernelSU family (official / SukiSU Nova / FinaSU / BakaSU / KSU-Next)
 
-Without helpers, bind mounts may still appear in mountinfo. The page lists available SuSFS / ksud / NoHello / ZygiskNext assistants (can coexist).
+1. In the manager, enable **Unmount module** only for apps that need to evade detection. Make sure **kernel-level umount** is on in the manager settings.
+2. **Never** enable Unmount module for Reqable, ProxyPin, or the captured targets.
+3. Turn on **mount-hide assistance (`hide_allow`)** on the CertBridge WebUI Hide page.
+   - **SuSFS is not required.** If `ksud` kernel umount is available, the module writes directly to the kernel umount table. If SuSFS / `susfs4ksu` is also present, the module cooperates with it in parallel.
+   - **APEX isolation**: after boot completes, the module detaches the APEX mount from init and keeps only the private mount on the zygote side. It then re-registers the paths with `MNT_DETACH` (flags `2`), which further reduces exposure in `/proc/1/mountinfo`.
+4. If mounts look wrong after a soft reboot, do a **cold reboot** to verify the baseline.
 
-### Umount registration (capability probe)
+### APatch family (official / FolkPatch / Aster)
 
-**SuSFS is not required.** Kernel umount via `ksud` is enough; SuSFS is an optional parallel path.
+Choose the path that matches your branch:
 
-On KernelSU-family roots with `hide_allow=1`, CertBridge tries the following and **skips missing subcommands**:
+- **FolkPatch (recent versions)**:
+  1. Enable **Mount Cleanup** in FolkPatch's settings.
+  2. Turn on `hide_allow` on the CertBridge WebUI Hide page (or tap "Re-register now"). The module calls `apd mount-cleanup save` to write the certificate mount paths into `/data/adb/ap/UmountPATH`. The file takes plain paths only, with no comment lines.
+  3. When you turn off hide assistance or uninstall the module, CertBridge removes only the paths it registered and keeps any other paths you added manually.
+- **APatch / Aster with NoHello**:
+  1. Enable **Exclude modifications** only for apps that need to evade detection. Never add the capture chain.
+  2. Install **NeoZygisk / ReZygisk / ZygiskNext** plus **NoHello**. After you turn on `hide_allow`, CertBridge automatically writes managed `point` rules to `/data/adb/nohello/umount`. The exclude list decides which apps are unmounted.
 
-1. `ksud kernel notify-module-mounted` (upstream: notify before list updates)
-2. `ksud umount apply` when available (reload saved lists)
-3. `ksud kernel umount add <path>` (writes the **kernel** list)
-4. `ksud umount add …` (top-level CLI on some managers)
-5. optional `umount save` / `feature save` (persist)
-6. Classic `ksu_susfs add_try_umount` / susfs4ksu `try_umount.txt` when present
+### Magisk (official / Alpha / Kitsune)
 
-**flags**: non-apex (e.g. `/system/etc/security/cacerts`) uses `2` = `MNT_DETACH`. Propagating apex + `2` yields **-39**, so register `0` before isolate, then upgrade to `2` after the bind is private in zygote and dropped from init. `boot_completed` re-runs isolate + re-register. Default install leaves **`hide_allow=0`**.
+1. Magisk has no official path-level umount CLI, and the built-in DenyList alone cannot remove the cacerts mounts injected by the script.
+2. Recommended: **ZygiskNext / ReZygisk / NeoZygisk** plus **NoHello** (or Shamiko and similar). Put only the app you want to hide from in the exclude list, never the capture chain.
+3. After you turn on `hide_allow`, the module writes the cacerts paths into NoHello `point` rules and creates the `umount_persist` marker.
 
-Magisk / APatch have **no** ksud path API: write NoHello `point` rules under `/data/adb/nohello/umount` (needs ZygiskNext/ReZygisk etc., and the app must be on the denylist / exclude list).
+## Zygisk mount-trace filter (optional component) {#zygisk-mount-filter}
 
-Live cacerts overlays from `/proc/1/mountinfo` (including `@version` paths) are also registered so a symlink-only entry is not missed.
+**Not installed by default.** Choose it in a custom installation. It requires Zygisk to be enabled on the device. When selected, `zn_hide_allow` is on by default.
 
-SuSFS probing talks to CLI / LKM only (no version files / `config.gz`): prefer `ksud susfs version`, else `ksu_susfs show version`. The Hide page shows the version when probing succeeds. With `hide_allow=0`, those CLIs are not run.
+### How it differs from "unmount module"
 
-## Zygisk mount-trace filtering {#zygisk-mount-trace-filtering}
+- **Unmount module (umount)**: really removes the certificate mount from the target process. Detection sees no mount, but that process can no longer use the capture CA.
+- **Zygisk filter**: **does not remove the mount and keeps the CA.** In the target process, it only erases path literals that point to this module from `mountinfo` / `mounts` / `maps` / `smaps` / `readlink`. Whole lines are kept to avoid breaking the mount graph and crashing apps. By default it also hides `[anonymous]` trampoline pages for matched targets (disable with `zn_hide_anon_exec=0`).
 
-Packages may include `zygisk/<abi>.so`. **Not installed by default**; custom install can select it and starts with `zn_hide_allow=1`.
+### Blacklist and whitelist modes
 
-| Track            | Tech                             | Scope                                   | Packaging                                                       |
-| ---------------- | -------------------------------- | --------------------------------------- | --------------------------------------------------------------- |
-| **A (primary)**  | Classic Zygisk `zygisk/*.so`     | Only apps on the **filter target list** | Shipped when `.so` exists                                       |
-| **B (optional)** | ZN Module: `zn_modules.txt` + so | Init-started service processes          | Only when `zn_modules.txt` has active lines and the so is built |
+You can switch modes on the WebUI Hide page and pick apps from the list. Force-stop the target app after changes.
 
-When enabled (and the process is on the target list), process-visible tables drop **this module’s** traces, e.g.:
+| Mode                    | File                      | Rule                                                                                                                |
+| ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Blacklist (default)** | `config/zn_blacklist.txt` | **Only apps on the list are filtered.** An empty list filters no apps (recommended)                                 |
+| **Whitelist**           | `config/zn_whitelist.txt` | **Apps on the list are not filtered; everything else is.** An empty list filters the whole device, so use with care |
 
-- `mountinfo` / `mounts` lines containing `CertBridge`, `sys-ca-merge`, `/dev/.fs*`, `/mnt/.ca*`, etc.
-- `maps` / `smaps` lines mapped to this module’s `zygisk/*.so` or the temporary layer
-- `readlink` to module paths appears as missing
+Capture apps are always exempt in both modes, so they are never affected. Processes that are not on the list automatically `DLCLOSE` the .so.
 
-**Does not unmount or change trust-store contents**: the cacerts bind remains; HTTPS still uses the module CA. Complements Root “unmount modules”—only the latter removes the overlay from the namespace.
+## Advanced experiments (all off by default)
 
-| Item          | Notes                                                                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Config        | `zn_hide_allow`; `zn_filter_mode`; trampoline maps hide on for targets (`zn_hide_anon_exec=0` to disable)                                                                      |
-| List mode     | **Blacklist (default)**: filter only `zn_blacklist.txt`; empty = filter none. **Whitelist**: skip `zn_whitelist.txt`; empty ≈ filter all (careful). Capture apps always exempt |
-| Not installed | No `.so` → `zn_hide_supported=0`                                                                                                                                               |
+To keep traces to a minimum, these compatibility switches are all off by default. **If capture works normally, do not touch them.** Only when a few special devices show certificate problems, try them from the WebUI Hide → Advanced experiments page:
 
-> **Blacklist hit**: install PLT + filter mount/maps; by default also hide ≤4MiB `[anonymous]` trampoline pages from maps (Memory scans). Mount lines scrub paths without dropping rows; hooks fail-open. Set `zn_hide_anon_exec=0` to disable trampoline hiding. Non-targets get `DLCLOSE`. Force-stop after list changes.  
-> **Filter ≠ module umount**: the former keeps the CA; the latter tears down mounts. Mount-ID/consistency after umount-only is usually Root/KSU overlay structure.
+- **Force-bind capture apps (`force_bind_capture`)**: attempts a forced bind even if the capture tool has the unmount module enabled. Not recommended. The correct fix is to disable unmount for the capture tool.
+- **Late injection (`late_inject`)**: scans again after `boot_completed` and re-binds app namespaces.
+- **Bind zygote at boot (`boot_bind_zygote`)**, **multiple APEX targets (`boot_multi_apex`)**, and **post-boot verification self-heal (`service_probe`)**.
 
-### Path fingerprints (with filtering)
-
-Script inject copies certs to a short tmpfs path (default `/dev/.fs0`) then bind-mounts, and orphans the staging mount afterward so mountinfo does not keep pointing at the module tree. If you still see `modules/CertBridge`, that is often **Magic Mount**—prefer `mount_mode=compatible` + `tmpfs_style=dev`, then add packages to the blacklist as needed.
-
-## By Root solution
-
-### KernelSU / SukiSU / BakaSU / KSU-Next
-
-1. Enable **Unmount modules** only for apps that need evasion; keep **kernel_umount** on
-2. **Do not** enable for Reqable / ProxyPin / capture targets
-3. With `hide_allow=1`, CertBridge registers cacerts paths via the capability probe above. After boot the apex bind is dropped from init and kept private in zygote, then registered with `MNT_DETACH`. Put the detector on the umount list and force-stop it once
-4. For in-process mountinfo filtering, install Zygisk filtering + a compatible loader, then add packages to the target list
-5. If mounts look wrong after a soft reboot, use a **cold reboot** as the baseline
-
-### Magisk
-
-1. DenyList / Shamiko / Zygisk umount: same rule—keep capture path off unmount lists
-2. ZygiskNext / ReZygisk / NeoZygisk (often disable built-in Zygisk; leave Enforce DenyList off)
-3. NoHello: `hide_allow=1` writes cacerts `point` rules and an `umount_persist` marker
-4. Magisk has no path-level umount API. The apex script bind shows up in mountinfo the same way; after boot it is dropped from init. Inside an app it stays until NoHello / Zygisk umount runs—DenyList alone does not remove it
-
-### APatch
-
-1. Enable **Exclude modifications** only for evasion targets
-2. Do not enable for the capture path
-3. NeoZygisk / ReZygisk / ZygiskNext + **NoHello**; `hide_allow` registers points, the exclude list decides umount. The apex mount matches Magisk: dropped from init, still visible in-process until that umount runs
-
-## WebUI Hide page
-
-| Area        | Content                                                                            |
-| ----------- | ---------------------------------------------------------------------------------- |
-| Status      | Root, mount mode, stage path, assistants, registration                             |
-| Hide assist | `hide_allow`, re-register now                                                      |
-| Zygisk      | `zn_hide_allow`, black/white list mode; “Pick apps” into the list (when installed) |
-| Note        | “Filter ≠ module umount”                                                           |
-| Checklist   | Dismissible capture reminder                                                       |
-| Experiments | Force-bind / late inject / zygote / multi-APEX / service probe                     |
-
-See [WebUI](./webui) and [Configuration](./config).
-
-## Capability matrix
-
-| Capability             | Entry                                                       | Notes                                                  |
-| ---------------------- | ----------------------------------------------------------- | ------------------------------------------------------ |
-| SuSFS / kernel unmount | Component + `hide_allow`                                    | Unmounts for apps on the manager umount list           |
-| Zygisk filter          | Custom install + `zn_hide_allow` + `zn_filter_mode` + lists | Filters this module’s mount/maps lines per mode        |
-| Short stage path       | `tmpfs_style`                                               | Reduces path fingerprints; **not** a umount substitute |
-| Experiments            | All off by default                                          | Enable only when diagnosing certificate issues         |
+For the exact key names and behavior of every experiment, see [Configuration & mount modes](/en/reference/config).

@@ -1,115 +1,99 @@
-# 安装与升级
+# 安装、升级与卸载
 
-::: tip 下载模块
-正式包只在 GitHub Releases，点这里打开：
+::: tip 下载地址
+正式安装包只在 GitHub Releases 发布：
 
 **[https://github.com/Eikeitsu/CertBridge/releases](https://github.com/Eikeitsu/CertBridge/releases)**
 
-真机下 `CertBridge_v*_arm64.zip`（推荐）或 `*_arm32.zip`；模拟器用 `*_x64.zip` / `*_x86.zip`；体积敏感再选 `*_lite.zip`。不要在 Issues、讨论区或文档站目录里找 zip。
+文档站只提供使用说明，不托管安装包。
 :::
 
 ## 环境要求
 
-- 已安装 **Magisk**、**KernelSU**（含 SukiSU 等）、**APatch** 或兼容方案
-- Android 7.0+（API 24+）；Android 14+ 走 APEX 注入
-- 使用 WebUI 需支持模块网页的管理器（KernelSU / SukiSU / APatch 系 / MMRL / WebUI-X 等）
+- **系统版本**：Android 7.0 – 18（API 24+）；Android 14+ 自动走 Conscrypt APEX 注入
+- **Root 方案**：
+  - **Magisk**（官方 / Alpha / Kitsune）
+  - **KernelSU**（官方 / SukiSU Nova / FinaSU / BakaSU / KernelSU-Next / MKSU / RKSU）
+  - **APatch**（官方 / FolkPatch / Aster / APatch-Next）
+- **WebUI 要求**：使用模块网页界面需要支持 WebUI 的管理器（KernelSU 系、APatch 系、MMRL、WebUI-X 等）
 
-## 该下哪个？先看这三句
+## 下载哪个安装包
 
-1. **多数人（arm64 手机）**：下 `CertBridge_v*_arm64.zip`（完整版，仅含本架构 OpenSSL）。管理器「检查更新」也是拉这个。
-2. **其它架构**：下 `*_arm32.zip` / `*_x86.zip` / `*_x64.zip`。
-3. **只要体积小**：下 `CertBridge_v*_lite.zip`（约 8KB `cbx509` dex，无 OpenSSL）。模块 id 相同（`CertBridge`），不要同时装；覆盖刷入即可切换。
+绝大多数用户只需要记住三条：
 
-## Release 文件一览
+1. **真机（arm64）**：直接下 `CertBridge_v*_arm64.zip`（推荐默认，在线更新也指向此包）。
+2. **老旧 32 位机或电脑模拟器**：按架构选 `*_arm32.zip`、`*_x86.zip`、`*_x64.zip`。
+3. **只追求极小体积**：选 `CertBridge_v*_lite.zip`（内置约 8KB `cbx509` dex，不含 OpenSSL）。
 
-每个正式版在 [GitHub Releases](https://github.com/Eikeitsu/CertBridge/releases) 大致包含：
+| 文件名                    | 内容说明                                    | 适用设备                                      |
+| ------------------------- | ------------------------------------------- | --------------------------------------------- |
+| `CertBridge_v*_arm64.zip` | 完整版：含 arm64 OpenSSL + 对应 Zygisk 组件 | **默认推荐**，绝大多数现代手机                |
+| `CertBridge_v*_arm32.zip` | 完整版：含 armeabi-v7a OpenSSL              | 32 位 ARM 设备                                |
+| `CertBridge_v*_x86.zip`   | 完整版：含 x86 OpenSSL                      | x86 模拟器                                    |
+| `CertBridge_v*_x64.zip`   | 完整版：含 x86_64 OpenSSL                   | x86_64 模拟器                                 |
+| `CertBridge_v*_lite.zip`  | 轻量版：`cbx509` dex，无 OpenSSL            | 体积敏感；部分 Recovery 下扫描 App 证可能受限 |
 
-| 文件名                    | 内容                                      | 适合谁                                 |
-| ------------------------- | ----------------------------------------- | -------------------------------------- |
-| `CertBridge_v*_arm64.zip` | 完整版：仅 arm64 OpenSSL（+ 对应 Zygisk） | **推荐默认**；多数真机                 |
-| `CertBridge_v*_arm32.zip` | 完整版：仅 arm32 OpenSSL（armeabi-v7a）   | 32 位 ARM 设备                         |
-| `CertBridge_v*_x86.zip`   | 完整版：仅 x86 OpenSSL                    | x86 模拟器                             |
-| `CertBridge_v*_x64.zip`   | 完整版：仅 x64 OpenSSL（Android x86_64）  | x86_64 模拟器                          |
-| `CertBridge_v*_lite.zip`  | Lite：`cbx509` dex，无 OpenSSL            | 体积敏感；Recovery 导入 App 证可能受限 |
+::: info 关于切换完整版与 Lite 版
+完整版与 Lite 版模块 id 均为 `CertBridge`，**不要同时安装**；直接覆盖刷入即可互换。
+:::
 
-说明：
+## 刷入与音量键选择
 
-- 在线更新（`updateJson`）始终指向 **arm64 完整版**。
-- Lite 可在重启后用 WebUI / 自定义目录补证书。
-- 发布包可含对应 ABI 的 `zygisk/*.so`；未构建 so 时自定义勾选会提示缺组件。
-- 本地若需旧式「单包多架构」：`PACKAGE_FAT=1 npm run package:module`。
+1. 在 Root 管理器中选择下载好的 zip 刷入。
+2. 刷入日志出现提示后，**20 秒内**按音量键选择安装方式。
+3. 刷入完成后**重启设备**。
 
-## 安装步骤
+### 默认安装（音量上 / 等待超时）
 
-1. 从 [Releases](https://github.com/Eikeitsu/CertBridge/releases) 选一个 zip
-2. 在模块管理器中刷入
-3. **20 秒内**用音量键选择安装方式（见下表）
-4. **重启**
-5. 打开 WebUI 或看模块简介确认状态
+适合绝大多数用户，开箱即用且默认痕迹最少：
 
-### 默认安装（音量上 / 超时）
-
-| 项目               | 行为                                                      |
-| ------------------ | --------------------------------------------------------- |
-| Reqable / ProxyPin | 自动检测 App CA；ProxyPin 无 App 证时用内置兜底           |
-| WebUI              | 安装                                                      |
-| 热挂载             | 安装                                                      |
-| 挂载隐藏协助       | **安装**，`hide_allow` **默认关闭**（可在「隐藏」页开启） |
-| Zygisk 过滤        | **不安装**                                                |
-| 挂载模式           | 固定 **完整兼容**                                         |
+| 组件 / 选项         | 默认行为                                                                   |
+| ------------------- | -------------------------------------------------------------------------- |
+| Reqable / ProxyPin  | 自动扫描已安装 App 的根证书；ProxyPin 未找到时使用内置兜底                 |
+| WebUI               | 安装                                                                       |
+| 免重启热挂载        | 安装                                                                       |
+| 挂载隐藏协助        | **安装组件**，但 `hide_allow` **默认关闭**（可随时在 WebUI「隐藏」页开启） |
+| Zygisk 挂载痕迹过滤 | **不安装**（多数场景靠 Root 自带 umount 即可）                             |
+| 挂载模式            | 固定为 **完整兼容**（不依赖 Magic Mount 元模块）                           |
 
 ### 自定义安装（音量下）
 
-依次询问：Reqable、ProxyPin、WebUI、热挂载、挂载隐藏协助、**Zygisk 挂载痕迹过滤**、挂载模式（完整兼容 / 轻量 Magic）。
+按顺序通过音量键逐项确认：
 
-| 组件         | 勾选后默认开关                       |
-| ------------ | ------------------------------------ |
-| 挂载隐藏协助 | `hide_allow=1`（可在 WebUI 关）      |
-| Zygisk 过滤  | `zn_hide_allow=1`（需已启用 Zygisk） |
+1. Reqable / ProxyPin 开关
+2. WebUI、免重启热挂载
+3. 挂载隐藏协助（勾选后 `hide_allow` 默认开启）
+4. **Zygisk 挂载痕迹过滤**（勾选后 `zn_hide_allow` 默认开启，需已启用 Zygisk）
+5. 挂载模式（完整兼容 / 轻量 Magic）
+6. 若本机检测到 HttpCanary、AdGuard、PCAPdroid、HTTPGlass、VNET 等，会按需询问导入为自定义证书
 
-若检测到 **HttpCanary**、**ADGuard**，会再询问是否导入为自定义证书。
+::: tip 无人值守安装
+若 `/data/adb/certbridge/install_auto` 文件存在，刷入时会自动跳过音量键等待并执行默认安装（使用后自动删除）。WebUI 内一键更新也会利用此机制。
+:::
 
-无人值守：存在 `/data/adb/certbridge/install_auto` 时跳过音量键，走默认安装（用后删除）。
+## 管理器 Action 按钮
 
-### Action 按钮
+自 v2.2.1 起，模块管理器里的 **Action（运行）** 按钮为**只读状态面板**（适配部分管理器约 10 秒超时限制），点击后会快速输出当前 Root、挂载状态与已生效证书摘要，不再进行耗时交互。日常修改配置或发起热挂载请使用 [WebUI](/guide/webui) 或 [CLI](/reference/cli)。
 
-- **音量上**（或超时）：刷新 / 同步状态
-- **音量下**：已装热挂载时可挂载或卸载临时 CA
+## 在线更新与免重启热更新
 
-## 在线更新
+### 正式通道与 CI 通道
 
-`module.prop` 的 `updateJson` 指向文档站正式通道。WebUI「更多」可切换 **正式 / CI** 通道（CI 来自 `ci-dist` 分支，便于尝鲜）。
+- **正式通道**：默认 `updateJson` 指向文档站正式版（arm64 完整版）。
+- **CI 通道**：可在 WebUI「更多 → 更新」中切换为 CI 通道，第一时间体验最新测试构建。
 
-升级会尽量保留 `certs.conf`、自定义证书、旧 `certs/sources` / `data/state` 快照，并迁到 `/data/adb/certbridge/`；组件是否安装以本次刷入选择为准。
+### 免重启热更新
 
-## 热更新说明
+当模块已安装且处于启用状态、且本次更新**未改动** `system/`、`sepolicy.rule`、`zygisk/` 时，覆盖刷入后会自动尝试**免重启热更新**——WebUI 与命令行脚本会立即生效。
 
-支持免重启热更新（管理器 / WebUI 安装模块时）。外部目录 `/data/adb/certbridge/` 存放热更新临时文件、开关（`user.conf`）与证书工作副本 / 关断快照；失败会回退到需重启的标准更新。热更新后 **WebUI / CLI 脚本立即生效**。
+以下情况仍需重启：首次安装、模块处于禁用状态、切换了 Zygisk 组件或挂载模式、或热更新回退到标准更新流程。
 
-## 设备上目录（摘要）
+### 升级会保留哪些设置
 
-```text
-/data/adb/certbridge/            # 模块外
-├── user.conf / addon-sources / …
-└── cb                           # CLI 入口（推荐）
+覆盖升级会自动快照并保留你的核心开关、挂载模式、自定义证书及名单文件；组件本身（如是否安装 WebUI / Zygisk 过滤）以本次刷入选择为准。
 
-/data/adb/modules/CertBridge/
-├── module.prop / post-fs-data.sh / service.sh / action.sh
-├── bin/                 # common、注入、cert_manager、可选 hot / hide / openssl 或 cbx509
-├── certs/
-│   ├── builtin/         # 仅 ProxyPin 兜底
-│   ├── sources/         # 旧路径（兼容，启动时迁到 /data/adb/certbridge）
-│   ├── custom/          # 用户自定义
-│   ├── generation/      # 本次启动生成的完整证书集
-│   └── hot/             # 临时会话（卸载后删除）
-├── config/certs.conf
-├── config/zn_blacklist.txt   # Zygisk 黑名单（默认模式）
-├── config/zn_whitelist.txt   # Zygisk 白名单（whitelist 模式）
-├── zygisk/              # 可选 *.so
-├── data/state/          # applied 列表、运行时状态等
-└── webroot/             # 可选 WebUI
-```
+## 卸载模块
 
-## 卸载
+在 Root 管理器中卸载证书桥后，**必须重启一次设备**。
 
-在模块管理器卸载后**必须重启**。卸载脚本会尝试结束当前热挂载会话；**不会**强拆开机永久 CA 挂载（以免误伤其它证书模块叠层），由重启统一清理。
+卸载脚本会自动清理本模块登记的 umount 规则（ksud / SuSFS / NoHello / FolkPatch）并结束热挂载会话；为避免误伤其它证书模块叠层，开机永久 CA 挂载将在重启时彻底清除。

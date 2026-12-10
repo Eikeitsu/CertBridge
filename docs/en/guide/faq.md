@@ -1,167 +1,118 @@
-# Frequently asked questions
+# FAQ
 
-Browse by scenario. Use WebUI or the [CLI](./cli) to change settings; see [Configuration](./config) for key definitions.
+Find your problem by the symptom you see. To change settings, use the [WebUI](/en/guide/webui). For terminal operations, see the [CLI](/en/reference/cli).
 
-## Installation and updates
+## Installation and startup
 
-### Where can I download the module?
+### Nothing happens after flashing, or the capture tool still reports errors?
 
-Only from [GitHub Releases](https://github.com/Eikeitsu/CertBridge/releases). Choose `*_arm64.zip` for most devices, or the matching arm32/x86/x64 package. The Lite package omits OpenSSL. The documentation site does not host installation zips.
+Check these five steps in order:
 
-### I flashed the module, but nothing changed or the certificate is still wrong
-
-1. **Reboot** once.
-2. On WebUI Home, confirm that the main status says the module is healthy rather than failed or still detecting.
-3. Force-stop and reopen both the target app and Reqable/ProxyPin.
-4. Select **Refresh and verify**, or run:
+1. **Reboot the phone** once. A first install, or a change to a permanent certificate switch, requires a reboot.
+2. Open the WebUI home page and confirm the large status reads **"Running normally"** (not "Pending reboot" or "Injection error").
+3. **Force-stop** the capture tool and the target app you are capturing, then reopen them.
+4. Tap **Refresh & verify** once on the home page, or run this in a terminal:
 
    ```bash
-   /data/adb/modules/CertBridge/bin/cb status --live
+   /data/adb/certbridge/cb status --live
    ```
 
-5. If it still fails, inspect `inject:` and `generation:` messages in Logs and follow the diagnostics shown on Home or by the Action command.
+5. If it still fails, open the WebUI **Log** page and search for `inject:` or `generation:` to find the specific error and its suggestion.
 
-### WebUI does not open
+### The WebUI won't open, or says no bridge is detected?
 
-WebUI must be selected during installation (the default profile includes it), and your manager must support module web pages. It cannot run in an ordinary browser. Reflash the same version and select WebUI if necessary.
+1. Make sure you chose the **default installation** (or checked WebUI in a custom installation).
+2. It must be opened in a root manager that supports module WebUI (the KernelSU family, the APatch family, MMRL, or WebUI-X). It cannot be opened directly in an ordinary phone browser.
 
-### Why is there no Hide page?
+### There is no Hide tab in the bottom navigation?
 
-Neither mount-hide assistance nor the Zygisk filter is installed. Default installation includes hide assistance, but custom installation can skip both. Reflash and select at least one component.
+There are two possible causes:
 
-### Why is the Zygisk filter unavailable, or why does installation report a missing `.so`?
+1. You skipped mount-hide assistance during installation and did not install the Zygisk filter. Reflash the same version and select it. The default installation already includes hide assistance.
+2. You turned off the Hide tab under **More → Navigation**. Turn it back on there.
 
-Default installation does not install this component; custom installation offers it. If the package has no `zygisk/*.so`, the selection reports that the binary is missing. Use an official package that contains the binary or build it yourself.
+### Flashing says "no app certificates found", but Reqable or ProxyPin is installed?
 
-### Did an update reset my settings?
+This is common on **Android 14+ (including 17 and 18)** when the manager flashes inside an isolated mount namespace:
 
-An in-place upgrade attempts to preserve `certs.conf` and custom certificates, but volume-key component choices are asked again during installation. WebUI **More** can switch between stable and CI update channels.
+1. Open Reqable or ProxyPin once first to confirm it has generated its root certificate inside the app. Newer Reqable builds may name the file `reqable-ca.crt`. CertBridge recognizes both old and new names.
+2. After rebooting, open the WebUI and tap **Refresh & verify**, or run `/data/adb/certbridge/cb sync_apps`. You can also upload the PEM file exported from the app on the **Certificates** page.
 
-### Install says “App certificate not found,” but Reqable / ProxyPin is already installed?
+### The WebUI looks abnormal right after reboot, but goes back to normal after a few seconds?
 
-Common on **Android 14+ (including 17)** when flashing from a manager with an isolated mount namespace: older path lists were too narrow, or other apps’ private dirs were invisible. Also: newer Reqable may use `reqable-ca.crt` (legacy name was `reqable-root.crt`); recent builds accept both.
-
-1. Open Reqable / ProxyPin once so a root CA exists
-2. Reflash a build that re-probes via init ns / the target process view and covers `/data/data`, `user_ce`, ProxyPin `app_flutter/`, and both `reqable-ca.crt` / `reqable-root.crt`
-3. If it still fails: after reboot use WebUI sync / `cb sync_apps`, or import the PEM as a custom certificate
+The system namespaces may still be initializing during boot. Wait a few seconds, or tap **Refresh & verify** once, and it returns to normal.
 
 ## Capture and certificates
 
-### AdGuard shows certificate errors / Intermediate “Obsolete”? {#adguard-intermediate}
+### Reqable says "root certificate not installed", or the network drops as soon as I start capturing? {#root-cert-missing}
 
-AdGuard 4.2+ uses **two certificates** for Chrome CT (same design as official [adguardcert](https://github.com/AdguardTeam/adguardcert)):
+First check whether **root hiding removed the certificate mount**:
 
-| Certificate         | Correct location    | Role                                                        |
-| ------------------- | ------------------- | ----------------------------------------------------------- |
-| **Personal CA**     | System store        | HTTPS filtering for apps that reject user CAs               |
-| **Intermediate CA** | **User store only** | Chromium short path; avoids CT requirements on system roots |
+| Symptom                                                     | Most common cause                                                                        |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The capture tool says the root certificate is not installed | Unmount module / DenyList umount / Exclude modifications is enabled for the capture tool |
+| The target app loses network or shows certificate errors    | Unmount is enabled for the **captured target app**                                       |
 
-Correct flow: in AdGuard → Security certificates, install **both** into the **user** trust store first; then use CertBridge preset/sync (or the official module) to promote **Personal** only (`cacerts-added/0f4ed297.*`) into the system custom store. Intermediate must **stay in the user store** (installed by the app). CertBridge does **not** install Intermediate for you and never promotes it into the system trust store—including hot mount (`hot_allow` / user / `all`). If Intermediate was wrongly added under custom certs, delete it, reboot, install both via AdGuard into the user store, then sync again.
+**Fix**: turn off unmount for Reqable / ProxyPin **and** for the captured target app. Force-stop and try again. See [Mount hiding & anti-detection](/en/guide/hide).
 
-### Reqable shows every request as “Unknown app”? {#reqable-unknown-app}
+### The home page looks normal, but capturing still shows certificate errors?
 
-Newer Reqable moved **Enhanced Mode** behind VIP. Without VIP / Enhanced Mode, traffic attribution often shows as “Unknown app”. **This is unrelated to CertBridge** (system CA injection does not affect that UI). A Coolapk LSPosed helper can mitigate it—see [LSPosed modules · Coolapk helpers](./lsposed#coolapk-helpers) (Reqable attribution unlock); contact that module’s author for support.
+**The most common cause: the root certificate the capture app is using differs from the fingerprint CertBridge injected.**
 
-### Reqable says “root certificate not installed,” or capture breaks networking {#root-cert-missing}
+- If you tapped "regenerate certificate" in Reqable or ProxyPin, go back to the WebUI, tap **Refresh & verify** once, and **reboot**.
+- To verify: on the WebUI **Certificates** page, expand the certificate to see its fingerprint, then compare it character by character with the fingerprint shown in the capture app.
+- Remember the difference: a "user certificate" is not the same as a "system certificate". CertBridge writes to the system / APEX trust store.
 
-First check whether root hiding removed the certificate mount:
+### Reqable's capture list only shows "Unknown app"? {#reqable-unknown-app}
 
-| Symptom                                                   | Common cause                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Capture tool says its root is not installed               | Module unmount, DenyList unmount, or “exclude modifications” is enabled for that tool |
-| Target app loses networking or reports certificate errors | Unmount is enabled for the **target app**                                             |
+In newer Reqable versions, **Enhanced mode** is part of the VIP features. Without VIP or with Enhanced mode off, traffic attribution often shows "Unknown app". **This is unrelated to CertBridge**, because injecting the system CA does not affect how that screen attributes traffic. A community LSPosed module can help; see [LSPosed & unpinning · Coolapk community helper](/en/guide/lsposed#coolapk-helpers).
 
-Disable module unmounting for Reqable/ProxyPin **and every target being captured**. Enable it only for apps outside the capture path. See [Mount hiding](./hide).
+### AdGuard shows a certificate error, or Intermediate shows "Obsolete"? {#adguard-intermediate}
 
-Optional Zygisk mount filtering is not the same as module umount: it only hides this module’s path traces in process-visible tables and **does not** remove the CA. Default is blacklist mode (empty = filter nothing); whitelist mode with an empty list ≈ filter all apps—use carefully. Capture apps are always exempt. See [Mount hiding · Zygisk](./hide#zygisk-mount-trace-filtering).
+AdGuard 4.2+ uses a dual-certificate setup: the **Personal CA goes into the system trust store, and the Intermediate CA must stay in the user store**. First install both certificates into the user store in AdGuard, then use the CertBridge preset, which promotes only the Personal certificate. See [Certificates · AdGuard dual-CA rules](/en/guide/certs#adguard).
 
-### Status is healthy, but capture still breaks networking
+### The main-space Reqable shows installed, but the clone's Reqable shows not installed? {#clone-capture-cert-ui}
 
-A very common cause is that the capture app's current root CA is not the certificate enabled in CertBridge.
+The main space and the clone each keep their own app data. They often generate **two root certificates with different fingerprints**. By default, CertBridge's `sync_apps` only syncs the **main space (user 0)**.
 
-1. When Reqable generates a new CA, synchronize it again; CertBridge does not bundle a sample Reqable CA.
-2. ProxyPin uses the app's current certificate. A fingerprint mismatch means it is not the same CA.
-3. A user certificate is not equivalent to a system certificate; CertBridge injects into system/Conscrypt APEX trust stores.
-4. Compare the WebUI certificate-detail fingerprint with the one displayed by the capture app.
+- **Simplest approach**: keep one root certificate in the main space. If the clone's Reqable can import the same certificate, import it there. Otherwise, use the main-space Reqable to capture the target apps in the clone.
+- **If you must use the clone's Reqable**: export the root certificate the clone is currently using as PEM. Upload it on the WebUI **Certificates → Custom certificates** page, then **reboot**. Even when the subject matches, CertBridge auto-numbers it as `.0` / `.1`, so the certificates coexist without overwriting each other.
 
-Use refresh/verify or `cb sync_apps`, or import the CA as a custom certificate and **reboot**. Hot mount can be used for a temporary test.
+### The system CA is active, but some apps (such as Douyin, or banking and payment apps) still lose network? {#cert-pinning}
 
-### Main-space Reqable shows the root installed, but the clone copy of the capture app does not? {#clone-capture-cert-ui}
+If both of these are true:
 
-**Most often: main and clone use different root CAs, while CertBridge only injects the main-space one into the system store.**
+1. The capture tool's certificate page shows the root as green **"Installed"**;
+2. The CertBridge WebUI status is normal, and its fingerprint matches the one in the capture tool;
 
-Reqable, HttpCanary, and similar tools generate a MITM root in **each app data directory**. Reinstalling, tapping **regenerate certificate**, or first launch in a **clone instance** often produces a **new fingerprint**. Main-space Reqable shows “installed” when the system / APEX store contains **the root it is currently using** (usually from CertBridge’s Reqable sync or your custom import). Clone Reqable checks **its own** root—if that fingerprint is not in the system store, it shows “not installed”. That is a **mismatch**, not “CertBridge failed to write any CA”.
+but some apps still lose network, those apps use **SSL pinning (certificate pinning)** or their own TLS validation stack. They actively reject the man-in-the-middle certificate in the system trust store. This is especially true for **banking, payment, and other high-risk financial apps**, which often layer certificate pinning, native or custom TLS, mutual authentication, and proxy or environment detection. **A single system CA cannot solve this.** It is the app's own protection mechanism, **not a CertBridge failure**.
 
-`sync_apps` / install import reads **user 0 (primary)** paths only, **not** the clone copy’s `reqable-ca.crt` / `reqable-root.crt`.
+**Possible direction**: install an LSPosed module that targets SSL pinning (such as TrustMe, SSLBypass, or SSL Kill Switch), scope it only to the target app, and force-stop the app. For the module list and tips, see [LSPosed & unpinning](/en/guide/lsposed).
 
-| Goal                                                        | What to do                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| One root for the whole device (including clone target apps) | **Pin one root in main space**; avoid regenerating separately in main vs clone. After generating in main → WebUI refresh / `cb sync_apps` → **reboot**. If clone Reqable can **import/reuse** the same root, align it with main; otherwise capture from main Reqable and keep only target apps in the clone. |
-| Must use clone Reqable and want a green badge there         | Export the **clone’s current** root as PEM → WebUI **custom import** (multiple CAs can coexist) → **reboot**; or rely on custom import only so main sync does not overwrite your choice.                                                                                                                     |
-| Two different roots actively in use                         | The system store must **include both** (main sync + clone custom import) for both UIs to turn green; CertBridge does not auto-sync per clone user.                                                                                                                                                           |
+### Capture works for other apps, but a single app loses network when captured? {#whitelist-disconnect}
 
-**Same “certificate ID” / subject in main vs clone, different keys—can they coexist?** Android names trust-store files by **subject hash** (e.g. `a1b2c3d4.0`). Two different roots with the same subject share that prefix; only one distinct blob can occupy `.0`, but CertBridge collision handling adds **`hash.1`, `hash.2`, …**, so **both can live in the system store** and TLS usually accepts either anchor. It still fails if you only sync main space and **never custom-import the clone PEM**—the system has main’s public key on `.0` while clone Reqable signs with another private key. Regenerating in main and running `sync_apps` can also replace `.0` and leave the clone on a key that is not in the store. **Simplest fix: one root everywhere** (generate in main, import the same file into clone Reqable if supported) rather than running two MITM roots as `.0` + `.1`.
+This is usually a single-app VPN or DNS forwarding issue in the capture tool, not a certificate problem.
 
-**Less common:** clone processes cannot see the cacerts bind (hide / umount, ColorOS meta isolation)—if main is green, clone is red, and **decryption never works**, see [root cert missing](./faq#root-cert-missing) and `force_bind_capture`.
+**Users of ColorOS / OPPO app clones** often see this: capture works in the main space, but the clone's traffic never enters the tunnel because the system isolates `VpnService` from clones. You can switch to a Wi-Fi proxy, install the capture tool separately inside the clone, or try a community patch module. See [LSPosed & unpinning · Clones and VPN](/en/guide/lsposed#clone-vpn).
 
-**CertBridge cannot** share one on-disk key file between main and clone Reqable automatically, or tap “install to system” inside the clone for you—it only injects **PEMs you configure** into the system trust store.
+## Mounts and compatibility
 
-### The system CA works, but an individual app still loses networking {#cert-pinning}
+### After flashing, many apps lose network and the system CA store seems to contain only a few certificates?
 
-CertBridge only places the capture CA in Android's system trust store. Some apps do not rely entirely on those trust anchors:
+This mainly happens in **Lite Magic (`magic`)** mode. Some managers replace the whole `system/etc/security/cacerts/` directory and hide the original system CAs. Switch back to **Compatible (`compatible`)** immediately under WebUI **More → Mount & inject**, then reboot.
 
-- **Certificate pinning:** accepts only embedded public keys or fingerprints and rejects a system-trusted interception certificate.
-- **Private trust store or custom TLS stack:** embeds its own CA list or bypasses the system `TrustManager`.
-- Other hardening and Network Security Config policies may also change which anchors are accepted.
+### On Android 14–18, some apps still don't trust the certificate?
 
-If the capture tool's certificate manager shows its root as installed, CertBridge reports a healthy live status, and fingerprints match, system injection is working. Investigate the app's pinning or private trust policy instead of repeatedly reinstalling CertBridge.
+The default configuration binds only the primary APEX and skips the system path (the fewest traces). If a particular device has compatibility problems, try these options one at a time under WebUI **Hide → Advanced experiments** or **More → Mount & inject**, rebooting to verify after each change:
 
-Solutions for bypassing app-level TLS checks, such as an Xposed/LSPosed module or a capture tool's own facility, are outside CertBridge. Common modules and download links are listed under [LSPosed modules](./lsposed) (TrustMe, SSLBypass, SSL Kill Switch, TrustMeAlready, and others; some VIP/unlock modules such as Fuck for VIP / HookVip also expose similar SSL or VPN-hide toggles under their in-app “extensions”). Tricky Store targets key attestation, **not** pinning bypass. Compatibility, security, and legal implications depend on the app and version.
+1. Change Android 14+ "skip system" to `auto` (`experimental_14_system=auto`)
+2. Enable multiple APEX targets (`boot_multi_apex=1`)
+3. Enable binding zygote at boot (`boot_bind_zygote=1`) or late injection (`late_inject=1`)
 
-### Capturing all apps works, but selecting one app disconnects it {#whitelist-disconnect}
+### Can I install it together with other certificate mount modules?
 
-This is usually a capture-tool interception-scope, per-app VPN, or DNS issue rather than CertBridge. Test capture for all apps first; if it still fails, check CA fingerprints and unmount settings.
+Not recommended. When several modules modify the same `cacerts` directory, they can overwrite each other or cause unmount problems. Uninstall the other certificate modules first, reboot, and test again.
 
-**ColorOS / OPPO app clone:** If the main copy captures but the clone does not, the OS often isolates `VpnService` / TUN from the clone user—CertBridge **cannot** force traffic into the tunnel. Try Wi‑Fi proxy, install the capture app inside the clone space, or a community LSPosed patch such as [Coloros VPN fix](https://github.com/fengxi555/Coloros-VPN-fix). If the app blocks because it **detects** VPN rather than missing tunnel traffic, see [LSPosed modules · VPN / clones](./lsposed#clone-vpn).
+### The hot-mounted certificate disappeared after a reboot?
 
-### Why is status abnormal immediately after reboot, then healthy later?
-
-Some namespaces are not ready at the first boot check. Recent versions retry with backoff and can heal later; selecting **Refresh and verify** is also sufficient. The advanced `late_inject` and `service_probe` options are off by default to reduce traces—enable them only if the device needs additional compatibility.
-
-## Mounts and devices
-
-### Widespread HTTPS failures, with only a few system CAs remaining
-
-In Lite Magic mode, some KernelSU configurations replace the complete `system/` directory and hide the original CAs. Switch back to **compatible** mode immediately and reboot. See [Mount modes](./config#mount-modes).
-
-### Some apps still do not trust the CA on Android 14+
-
-The default binds only the primary APEX and skips system to minimize traces. Try these in order, rebooting after each change:
-
-1. `experimental_14_system=auto`
-2. `boot_multi_apex=1`
-3. `boot_bind_zygote=1` and/or `late_inject=1`
-
-Use WebUI **Hide → Advanced experiments** or `cb set`.
-
-### Can I use CertBridge with another certificate or mount module?
-
-Avoid multiple modules changing the same cacerts store. Remove other certificate modules, reboot, and test again. Hot mount refuses to forcibly remove an unknown upper overlay and asks you to reboot instead.
-
-## Interface and configuration
-
-### How do I use the command line?
-
-```bash
-/data/adb/modules/CertBridge/bin/cb help
-```
-
-Common commands include `status --live`, `set`, `sync_apps`, and `hot_mount`. See the complete [CLI reference](./cli).
-
-### Why did a hot-mounted CA disappear after reboot?
-
-This is expected: hot-mount sessions are temporary. For persistence, import a custom certificate or keep the Reqable/ProxyPin source enabled and reboot.
-
-### Which capture tools and LSPosed modules are supported?
-
-Capture apps: [Related software](./related). SSL / pinning bypass: [LSPosed modules](./lsposed) (including similar extras in VIP/unlock modules).
+This is expected. Hot mount is a **temporary session that does not require a reboot**, and it is cleared on reboot. For a certificate you use long term, import it permanently under WebUI **Certificates → Custom certificates**, then reboot.

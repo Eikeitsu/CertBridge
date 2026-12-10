@@ -1,37 +1,31 @@
-# 相关软件
+# 抓包软件一览
 
-证书桥主要把 CA **写入系统信任库**，不提供抓包代理本身。下面列出会自动检测、询问导入，或常用手动导入的工具。
+证书桥只负责把 CA **写入系统信任库**，不提供抓包代理本身。下表整理了与证书桥配合良好的主流抓包软件及导入方式，具体操作步骤见 [证书管理与热挂载](/guide/certs)。
 
-个别 App 因证书锁定仍断网时，另见 [LSPosed 模块](/guide/lsposed)。
+若系统 CA 已生效但个别 App 因证书锁定仍断网，请查看 [LSPosed 与解钉](/guide/lsposed)。
 
-## 自动 / 安装时可导入
+## 自动同步与一键预设
 
-| 软件           | 链接                                                 | 与证书桥的关系                                                                                                                              |
-| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reqable**    | [reqable.com](https://reqable.com)                   | 从已安装 App 读取根证（**不内置**样例）；可开关；开机 / 刷新可再同步                                                                        |
-| **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | 优先 App；未检测到且安装时启用了 ProxyPin → 模块内置兜底；可开关                                                                            |
-| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | 安装扫描 / WebUI 预设可导入为**自定义**证书                                                                                                 |
-| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | 安装扫描 / WebUI 预设；常见 `files/cacert.pem` 或 Download `PCAPdroid_CA.*`                                                                 |
-| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | 安装扫描 / WebUI 预设；证书页保存的 `Download/HTTPGlass-Root-CA.crt`                                                                        |
-| **VNET**       | [vnet-tech.com](https://www.vnet-tech.com/)          | 安装扫描 / WebUI 预设；开始抓包时保存的 `CA.pem`（优先 App 目录，其次 Download）                                                            |
-| **ADGuard**    | [adguard.com](https://adguard.com)                   | 先在 App 把双证装进**用户库**；证书桥只把 **Personal**（`0f4ed297.*`）提升到系统自定义。**Intermediate 留用户库**，不代装、热挂载也不进系统 |
+| 软件           | 官网 / 仓库                                          | 证书桥支持方式                                                                                                        |
+| -------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Reqable**    | [reqable.com](https://reqable.com)                   | 内置自动同步（支持 `reqable-ca.crt` / `reqable-root.crt`），不内置样例                                                |
+| **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | 内置自动同步；未检测到 App 证书时可选内置兜底                                                                         |
+| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | 安装扫描 + WebUI 一键预设（`Download/HTTPGlass-Root-CA.crt`）                                                         |
+| **VNET**       | [vnet-tech.com](https://www.vnet-tech.com/)          | 安装扫描 + WebUI 一键预设（`CA.pem`，优先 App 目录，其次 Download）                                                   |
+| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | 安装扫描 + WebUI 一键预设（`files/cacert.pem` 或 `Download/PCAPdroid_CA.*`）                                          |
+| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | 安装扫描 + WebUI 一键预设导入为自定义证书                                                                             |
+| **AdGuard**    | [adguard.com](https://adguard.com)                   | 双证适配：先在 App 把双证装进用户库，证书桥只把 **Personal**（`0f4ed297.*`）提升到系统库，**Intermediate 保留用户库** |
 
-刷新 WebUI 时，若检测到 HttpCanary 现场 CA 或用户库中的 AdGuard Personal 且指纹未见，也可能提示导入。
+## 其它工具（手动上传 PEM / DER）
 
-## 需手动导入
+Charles、mitmproxy、Fiddler、Burp Suite 等桌面或移动端代理工具：
 
-Charles、mitmproxy、PCAPdroid、HTTPGlass、VNET、HttpCanary（未在安装时导入）等：
+1. 将根证书导出为 **PEM** 或 **DER** 格式并传到手机。
+2. 在 WebUI「证书 → 自定义证书」直接上传，保存后**重启**生效。
+3. 若仅需临时试用，也可把证书装进系统用户区或放到存储卡后使用 [免重启热挂载](/guide/certs#热挂载)。
 
-- WebUI「证书」页上传 PEM / DER
-- 或将文件放入模块 `certs/custom/`，下次开机合并
-- 部分常见路径支持一键导入预设（见证书页提示）
+## 配合抓包时的三条提醒
 
-临时试用用户凭据区或存储卡里的 CA：用可选 [热挂载](/guide/config#热挂载)（重启后失效）。永久请用自定义导入。
-
-## 抓包注意
-
-- **用户证书**（凭据 / `cacerts-added`）≠ **系统证书**。很多 App 不会按系统 CA 同等信任用户区证书；本模块注入目标是 system / APEX 信任库。
-- 对 Reqable / ProxyPin / 被抓包 App 开启「卸载模块」会导致「根证书未安装」或断网，见 [挂载隐藏](/guide/hide) 与 [常见问题](/guide/faq#root-cert-missing)。
-- 白名单为空能抓、只勾单个 App 却断网，多为抓包软件单应用 VPN / DNS 问题，见 [FAQ](/guide/faq#whitelist-disconnect)。
-
-确认 App 内指纹与模块里启用的证书一致后再抓包。
+- **用户证书 ≠ 系统证书**：Android 7+ 多数 App 不信任用户区 CA，必须写入系统 / APEX 信任库。
+- **勿对抓包链路开卸载模块**：抓包软件和被抓包 App 都不要加入 Root 的卸载 / 排除名单，否则会出现「根证书未安装」或断网，见 [挂载隐藏](/guide/hide)。
+- **指纹一致再抓包**：重新生成证书后请回到 WebUI 刷新同步并核对指纹。

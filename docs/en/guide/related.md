@@ -1,37 +1,31 @@
-# Related software
+# Capture tools overview
 
-CertBridge mainly writes CAs into the **system trust store**. It does not provide a traffic-capture proxy. The following tools are detected for automatic or prompted import, or are commonly imported manually.
+CertBridge only writes CAs into the **system trust store**. It does not provide a capture proxy itself. This page lists mainstream capture tools that work well with CertBridge and how their certificates are imported. For step-by-step instructions, see [Certificates & hot mount](/en/guide/certs).
 
-If an individual app still fails due to certificate pinning, see [LSPosed modules](./lsposed).
+If the system CA is active but some apps still lose network because of certificate pinning, see [LSPosed & unpinning](/en/guide/lsposed).
 
-## Automatic or installation-time import
+## Automatic sync and one-tap presets
 
-| Software       | Link                                                 | CertBridge integration                                                                                                                                                                                                                                    |
-| -------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reqable**    | [reqable.com](https://reqable.com)                   | Reads the root CA from the installed app; no sample is bundled. Can be toggled and resynchronized at boot or refresh                                                                                                                                      |
-| **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | Prefers the installed app's CA. If none is detected and ProxyPin was enabled during installation, uses the bundled fallback. Can be toggled                                                                                                               |
-| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | Installation scan / WebUI preset → **custom** certificate                                                                                                                                                                                                 |
-| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | Installation scan / WebUI preset; common `files/cacert.pem` or Download `PCAPdroid_CA.*`                                                                                                                                                                  |
-| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | Installation scan / WebUI preset; certificate screen save → `Download/HTTPGlass-Root-CA.crt`                                                                                                                                                              |
-| **VNET**       | [vnet-tech.com](https://www.vnet-tech.com/)          | Installation scan / WebUI preset; start-capture save → `CA.pem` (app files first, then Download)                                                                                                                                                          |
-| **ADGuard**    | [adguard.com](https://adguard.com)                   | Install **both** certs into the **user** store in the app first; CertBridge only promotes **Personal** (`0f4ed297.*`) into system custom. **Intermediate stays in the user store**—not installed by us; hot mount never promotes it into the system store |
+| Tool           | Website / repo                                       | How CertBridge supports it                                                                                                                                                                              |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reqable**    | [reqable.com](https://reqable.com)                   | Built-in automatic sync (supports `reqable-ca.crt` and `reqable-root.crt`). No sample is bundled                                                                                                        |
+| **ProxyPin**   | [GitHub](https://github.com/wanghongenpin/proxypin)  | Built-in automatic sync. An optional bundled fallback is used if no app certificate is found                                                                                                            |
+| **HTTPGlass**  | [httpglass.com](https://www.httpglass.com/android/)  | Installation scan + one-tap preset on the WebUI (`Download/HTTPGlass-Root-CA.crt`)                                                                                                                      |
+| **VNET**       | [vnet-tech.com](https://www.vnet-tech.com/)          | Installation scan + one-tap preset on the WebUI (`CA.pem`: app directory first, then Download)                                                                                                          |
+| **PCAPdroid**  | [GitHub](https://github.com/emanuele-f/PCAPdroid)    | Installation scan + one-tap preset on the WebUI (`files/cacert.pem` or `Download/PCAPdroid_CA.*`)                                                                                                       |
+| **HttpCanary** | [GitHub](https://github.com/MegatronKing/HttpCanary) | Installation scan + one-tap preset on the WebUI, imported as a custom certificate                                                                                                                       |
+| **AdGuard**    | [adguard.com](https://adguard.com)                   | Dual-CA support. Install both certificates into the user store in the app first. CertBridge promotes only **Personal** (`0f4ed297.*`) to the system store, and **Intermediate stays in the user store** |
 
-When WebUI refreshes, it may also detect a current HttpCanary CA or AdGuard Personal already in the user store whose fingerprint has not been seen and offer to import/promote it.
+## Other tools (manual PEM / DER upload)
 
-## Manual import
+For Charles, mitmproxy, Fiddler, Burp Suite, and other desktop or mobile proxy tools:
 
-For Charles, mitmproxy, PCAPdroid, HTTPGlass, VNET, HttpCanary when not imported at installation, and similar tools:
+1. Export the root certificate in **PEM** or **DER** format and copy it to the phone.
+2. Upload it on the WebUI **Certificates → Custom certificates** page, save it, then **reboot** for it to take effect.
+3. For a temporary trial, you can also install the certificate in the user store or place it on shared storage, then use the [no-reboot hot mount](/en/guide/certs#hot-mount).
 
-- Upload a PEM or DER file on WebUI's **Certificates** page.
-- Or place it under the module's `certs/custom/`; it will be merged at the next boot.
-- Several common app paths are available as one-click import presets; check the hints on the Certificates page.
+## Three reminders when capturing
 
-To test a CA from Android's user-credential store or shared storage temporarily, use optional [hot mounting](./config#hot-mount). The session disappears after reboot. Use custom import for a permanent CA.
-
-## Capture cautions
-
-- A **user certificate** in credentials or `cacerts-added` is not the same as a **system certificate**. Many apps do not trust user CAs as system CAs; CertBridge targets the system and Conscrypt APEX trust stores.
-- Enabling “unmount modules” for Reqable, ProxyPin, or a target app removes the CA mount and can cause “root certificate not installed” or networking failures. See [Mount hiding](./hide) and [FAQ](./faq#root-cert-missing).
-- If capturing all apps works but selecting a single app disconnects it, the likely cause is the capture tool's per-app VPN or DNS behavior. See the [FAQ](./faq#whitelist-disconnect).
-
-Before capture, confirm that the fingerprint shown by the app matches the certificate enabled in CertBridge.
+- **User certificate ≠ system certificate**: on Android 7 and later, most apps do not trust user-store CAs, so the certificate has to be written into the system / APEX trust store.
+- **Never enable unmount for the capture chain**: neither the capture tool nor the captured apps should be on the root's unmount or exclude list. Otherwise you get "root certificate not installed" or lost network. See [Mount hiding](/en/guide/hide).
+- **Match fingerprints before you capture**: after regenerating a certificate, return to the WebUI, refresh the sync, and confirm the fingerprints match.

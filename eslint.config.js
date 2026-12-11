@@ -11,7 +11,11 @@ const sharedIgnores = {
     "**/.release/**",
     "**/module/webroot/**",
     "**/legacy/**",
-    "**/docs/**",
+    "**/docs/.next/**",
+    "**/docs/.source/**",
+    "**/docs/out/**",
+    "**/docs/node_modules/**",
+    "docs/next-env.d.ts",
     "webui/public/**",
     "package-lock.json",
   ],
@@ -22,7 +26,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["webui/**/*.{ts,tsx}"],
+    files: ["webui/**/*.{ts,tsx}", "docs/src/**/*.{ts,tsx}"],
     plugins: {
       react: pluginReact,
       "react-hooks": pluginReactHooks,
@@ -60,7 +64,7 @@ export default tseslint.config(
   {
     files: [
       "scripts/**/*.{js,mjs,cjs}",
-      "docs/.vitepress/**/*.{js,mjs,cjs}",
+      "docs/*.{js,mjs,cjs,ts}",
       "eslint.config.js",
       "stylelint.config.js",
       "commitlint.config.js",

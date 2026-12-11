@@ -21,7 +21,7 @@ export default function EnLayout({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <Banner id="certbridge-a18-en" variant="rainbow">
+      <Banner id="certbridge-a18-en" variant="rainbow" className="hidden sm:flex">
         Now supporting Android 7–18 &amp; FolkPatch mount cleanup ·{" "}
         <Link href="/en/guide/changelog" className="underline underline-offset-2">
           View changelog

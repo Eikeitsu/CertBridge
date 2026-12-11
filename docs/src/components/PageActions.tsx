@@ -31,11 +31,11 @@ export function PageActions({ markdown, githubUrl, pageUrl, locale }: PageAction
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-fd-border bg-fd-secondary/60 px-2.5 py-1 text-xs font-medium text-fd-muted-foreground transition hover:bg-fd-accent hover:text-fd-accent-foreground"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-fd-border bg-fd-secondary/60 px-2 py-1 text-[11px] font-medium text-fd-muted-foreground transition hover:bg-fd-accent hover:text-fd-accent-foreground sm:px-2.5 sm:text-xs"
       >
         {copied ? (
           <>

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/public/brand/certbridge-kawaii-logo.svg" alt="CertBridge" width="420" />
+
 # CertBridge
 
 **System CA injection** for Magisk / KernelSU / APatch

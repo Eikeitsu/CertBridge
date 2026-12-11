@@ -15,7 +15,7 @@ export default function ZhLayout({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <Banner id="certbridge-a18" variant="rainbow">
+      <Banner id="certbridge-a18" variant="rainbow" className="hidden sm:flex">
         已全面适配 Android 7–18 与新版 FolkPatch 挂载清理 ·{" "}
         <Link href="/guide/changelog" className="underline underline-offset-2">
           查看更新日志

@@ -34,7 +34,7 @@ export async function renderDocPage(slug: string[], locale: "zh" | "en") {
       {page.data.description && (
         <DocsDescription>{page.data.description}</DocsDescription>
       )}
-      <div className="mb-4 border-b border-fd-border pb-4">
+      <div className="mb-3 border-b border-fd-border pb-3 sm:mb-4 sm:pb-4">
         <PageActions
           markdown={`# ${page.data.title}\n\n${markdown}`}
           githubUrl={githubUrl}

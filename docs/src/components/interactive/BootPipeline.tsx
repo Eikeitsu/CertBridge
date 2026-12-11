@@ -73,20 +73,20 @@ export function BootPipeline({ locale = "zh" }: BootPipelineProps) {
       ];
 
   return (
-    <div className="not-prose my-6 rounded-2xl border border-fd-border bg-fd-card/80 p-5 shadow-xs">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-fd-foreground">
+    <div className="not-prose my-5 rounded-2xl border border-fd-border bg-fd-card/80 p-3.5 shadow-xs sm:my-6 sm:p-5">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+        <span className="text-xs font-semibold text-fd-foreground sm:text-sm">
           {isZh
             ? "开机注入流水线（点击节点查看详情）"
             : "Boot-time injection pipeline (click a stage)"}
         </span>
-        <span className="inline-flex items-center gap-1.5 text-xs text-fd-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-fd-muted-foreground sm:text-xs">
           <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
           {isZh ? "零系统分区修改" : "Zero system partition writes"}
         </span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {stages.map((stage, idx) => {
           const Icon = stage.icon;
           const isSelected = idx === active;

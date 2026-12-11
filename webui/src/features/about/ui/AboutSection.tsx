@@ -61,6 +61,15 @@ export function AboutSection({
         <AboutModuleInfo variant="tiles" />
       </Card>
       <AboutLinksCard variant="dashboard" />
+      <div className="bf-about-sticker">
+        <img
+          src="./img/certbridge-kawaii-logo.svg"
+          alt="CertBridge"
+          width={320}
+          height={180}
+          loading="lazy"
+        />
+      </div>
     </div>
   );
 }

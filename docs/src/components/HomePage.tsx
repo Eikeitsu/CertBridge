@@ -95,8 +95,8 @@ export function HomePage({ locale }: HomePageProps) {
         className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-80 max-w-4xl rounded-full bg-fd-primary/10 blur-3xl"
       />
 
-      <section className="mx-auto flex w-full max-w-6xl flex-col items-center px-6 pt-16 pb-14 text-center md:pt-24 md:pb-20">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3.5 py-1 text-xs font-medium text-fd-muted-foreground shadow-xs backdrop-blur">
+      <section className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-10 pb-10 text-center sm:px-6 md:pt-20 md:pb-16">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3 py-1 text-[11px] font-medium text-fd-muted-foreground shadow-xs backdrop-blur sm:mb-6 sm:px-3.5 sm:text-xs">
           <span className="h-2 w-2 rounded-full bg-fd-primary" />
           <span>Magisk · KernelSU · APatch · Android 7–18</span>
         </div>
@@ -106,23 +106,23 @@ export function HomePage({ locale }: HomePageProps) {
           alt="CertBridge"
           width={96}
           height={96}
-          className="mb-6 rounded-2xl shadow-md ring-1 ring-fd-border/60"
+          className="mb-4 h-20 w-20 rounded-2xl shadow-md ring-1 ring-fd-border/60 sm:mb-6 sm:h-24 sm:w-24"
         />
 
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-fd-foreground sm:text-5xl">
+        <h1 className="max-w-3xl text-2xl font-bold tracking-tight text-fd-foreground sm:text-5xl">
           {isZh ? "让系统信任抓包证书" : "System CA injection for Android"}
         </h1>
 
-        <p className="mt-4 max-w-2xl text-base text-fd-muted-foreground sm:text-lg">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground sm:mt-4 sm:text-lg">
           {isZh
             ? "证书桥（CertBridge）— 兼容主流抓包工具，内置 WebUI、免重启热挂载与按 Root 方案区分的挂载隐藏。"
             : "CertBridge — Works with major capture tools, featuring a visual WebUI, no-reboot hot mounts, and per-root mount hiding."}
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex w-full max-w-md flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:max-w-none sm:gap-3">
           <Link
             href={isZh ? "/guide/quickstart" : "/en/guide/quickstart"}
-            className="inline-flex items-center gap-2 rounded-full bg-fd-primary px-6 py-2.5 text-sm font-semibold text-fd-primary-foreground shadow-sm transition hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-full bg-fd-primary px-5 py-2.5 text-sm font-semibold text-fd-primary-foreground shadow-sm transition hover:opacity-90 sm:px-6"
           >
             <span>{isZh ? "3 分钟快速上手" : "Quick start"}</span>
             <ArrowRight className="h-4 w-4" />
@@ -130,7 +130,7 @@ export function HomePage({ locale }: HomePageProps) {
 
           <Link
             href={isZh ? "/guide/install" : "/en/guide/install"}
-            className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card px-6 py-2.5 text-sm font-semibold text-fd-foreground transition hover:bg-fd-accent"
+            className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card px-5 py-2.5 text-sm font-semibold text-fd-foreground transition hover:bg-fd-accent sm:px-6"
           >
             <Download className="h-4 w-4" />
             <span>{isZh ? "下载与安装" : "Download & install"}</span>
@@ -147,7 +147,7 @@ export function HomePage({ locale }: HomePageProps) {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-6 pb-10">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((item) => {
             const Icon = item.icon;
@@ -173,6 +173,17 @@ export function HomePage({ locale }: HomePageProps) {
 
         <div className="mt-8">
           <BootPipeline locale={locale} />
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <img
+            src={`${basePath}/brand/certbridge-kawaii-logo.svg`}
+            alt={isZh ? "证书桥 CertBridge" : "CertBridge"}
+            width={1600}
+            height={900}
+            loading="lazy"
+            className="h-auto w-[min(72vw,17rem)] opacity-95"
+          />
         </div>
       </section>
 

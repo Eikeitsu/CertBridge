@@ -35,7 +35,7 @@ export function ConfigGenerator({ locale = "zh" }: ConfigGeneratorProps) {
   }
 
   return (
-    <div className="not-prose my-6 rounded-2xl border border-fd-border bg-fd-card p-5 shadow-xs">
+    <div className="not-prose my-5 rounded-2xl border border-fd-border bg-fd-card p-3.5 shadow-xs sm:my-6 sm:p-5">
       <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-fd-foreground">
         <Sliders className="h-4 w-4 text-fd-primary" />
         <span>{isZh ? "user.conf 配置生成器" : "Interactive user.conf generator"}</span>

@@ -1,5 +1,7 @@
 ﻿<div align="center">
 
+<img src="docs/public/brand/certbridge-kawaii-logo.svg" alt="证书桥 CertBridge" width="420" />
+
 # 证书桥（CertBridge）
 
 面向 Magisk / KernelSU / APatch 的 **系统 CA 注入**

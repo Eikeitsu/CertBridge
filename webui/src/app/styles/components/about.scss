@@ -463,3 +463,16 @@
 .bf-about-hero-block {
   padding: 8px 4px 4px;
 }
+
+.bf-about-sticker {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+.bf-about-sticker img {
+  display: block;
+  width: min(72%, 220px);
+  height: auto;
+  opacity: 0.94;
+}

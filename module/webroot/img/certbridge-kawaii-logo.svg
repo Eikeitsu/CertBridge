@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="CertBridge 证书桥">
+  <defs>
+    <linearGradient id="cbFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4FC3F7"/>
+      <stop offset="0.55" stop-color="#1E88E5"/>
+      <stop offset="1" stop-color="#1565C0"/>
+    </linearGradient>
+    <path id="star" d="M0 -26 Q5 -5 26 0 Q5 5 0 26 Q-5 5 -26 0 Q-5 -5 0 -26 Z" fill="#FFD54F"/>
+    <g id="bubble">
+      <circle r="28" fill="#B3E5FC" fill-opacity="0.85" stroke="#FFFFFF" stroke-width="6"/>
+      <circle cx="-10" cy="-10" r="6" fill="#FFFFFF"/>
+    </g>
+  </defs>
+
+  <!-- 装饰：气泡与星光 -->
+  <use href="#bubble" transform="translate(120 380)"/>
+  <use href="#bubble" transform="translate(1480 420) scale(0.8)"/>
+  <use href="#bubble" transform="translate(1370 650) scale(0.9)"/>
+  <use href="#star" transform="translate(96 230) scale(0.9)"/>
+  <use href="#star" transform="translate(1520 230) scale(1.1)"/>
+  <use href="#star" transform="translate(1040 120) scale(0.7)"/>
+  <use href="#star" transform="translate(470 110) scale(0.6)"/>
+  <use href="#star" transform="translate(1490 760) scale(0.8)"/>
+
+  <!-- 拱桥图标（橘金色，呼应“Bridge”） -->
+  <g transform="translate(160 110) rotate(-8)">
+    <path d="M0 110 Q70 -20 140 110" fill="none" stroke="#FF9F1C" stroke-width="18" stroke-linecap="round"/>
+    <path d="M40 82 V118 M70 50 V118 M100 82 V118" stroke="#FFB74D" stroke-width="8" stroke-linecap="round"/>
+    <rect x="-20" y="116" width="180" height="16" rx="8" fill="#FF9F1C"/>
+    <path d="M-10 150 Q70 172 150 150" fill="none" stroke="#4FC3F7" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <!-- 挂锁图标（呼应安全与证书） -->
+  <g transform="translate(1290 130) rotate(8)">
+    <path d="M22 60 V40 A38 38 0 0 1 98 40 V60" fill="none" stroke="#5C6BC0" stroke-width="16" stroke-linecap="round"/>
+    <rect x="0" y="58" width="120" height="96" rx="20" fill="#7986CB"/>
+    <circle cx="60" cy="100" r="13" fill="#FFFFFF"/>
+    <rect x="55" y="105" width="10" height="26" rx="5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- 证书卷轴图标（带丝带印章） -->
+  <g transform="translate(180 560) rotate(-6)">
+    <rect x="0" y="0" width="150" height="110" rx="12" fill="#FFFFFF" stroke="#5C6BC0" stroke-width="10"/>
+    <rect x="20" y="28" width="100" height="10" rx="5" fill="#9FA8DA"/>
+    <rect x="20" y="50" width="84" height="10" rx="5" fill="#9FA8DA"/>
+    <rect x="20" y="72" width="64" height="10" rx="5" fill="#9FA8DA"/>
+    <path d="M104 96 L116 150 L128 136 L140 150 L152 96 Z" fill="#FFB300"/>
+    <circle cx="128" cy="92" r="22" fill="#FFCA28" stroke="#FFFFFF" stroke-width="6"/>
+  </g>
+
+  <!-- 主标题：粗圆、逐字轻微倾斜；白色贴纸描边 + 偏移硬投影 -->
+  <g font-family="'Arial Rounded MT Bold','Varela Round','Nunito','Arial Black',sans-serif" font-weight="900" font-size="200" text-anchor="middle">
+    <text x="816" y="486" rotate="-5 4 -4 5 -3 4 -5 3 -4 5" fill="#7986CB" stroke="#7986CB" stroke-width="48" stroke-linejoin="round">CertBridge</text>
+    <text x="800" y="470" rotate="-5 4 -4 5 -3 4 -5 3 -4 5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="48" stroke-linejoin="round">CertBridge</text>
+    <text x="800" y="470" rotate="-5 4 -4 5 -3 4 -5 3 -4 5" fill="url(#cbFill)">CertBridge</text>
+  </g>
+
+  <!-- 副标题 -->
+  <text x="800" y="672" transform="rotate(-3 800 672)" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC','Source Han Sans SC',sans-serif" font-weight="900" font-size="104" text-anchor="middle" fill="#1E88E5" stroke="#FFFFFF" stroke-width="20" paint-order="stroke" stroke-linejoin="round">证书桥</text>
+</svg>
